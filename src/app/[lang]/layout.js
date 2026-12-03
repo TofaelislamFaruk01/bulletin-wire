@@ -6,6 +6,7 @@ import Header from "@/components/layout/Header";
 import BreakingTicker, { LatestAlert } from "@/components/layout/BreakingTicker";
 import TrendingBar from "@/components/layout/TrendingBar";
 import BackToTop from "@/components/BackToTop";
+import ServiceWorker from "@/components/ServiceWorker";
 import Footer from "@/components/layout/Footer";
 import { themeScript } from "@/lib/theme-script";
 import { LOCALES, alternates, dictionaryFor, hasLocale } from "@/lib/i18n";
@@ -38,6 +39,9 @@ export async function generateMetadata({ params }) {
     alternates: alternates(lang, "/"),
     openGraph: { type: "website", siteName: t.site.name, locale: t.site.ogLocale },
     twitter: { card: "summary_large_image" },
+    // Installable as an app; each edition has its own manifest, so it opens in its own language.
+    manifest: lang === "bn" ? "/manifest-bn.webmanifest" : "/manifest.webmanifest",
+    appleWebApp: { capable: true, title: t.site.name, statusBarStyle: "default" },
   };
 }
 
@@ -81,6 +85,7 @@ export default async function RootLayout({ children, params }) {
             </main>
             <Footer />
             <BackToTop />
+            <ServiceWorker />
           </AuthProvider>
         </LocaleProvider>
       </body>

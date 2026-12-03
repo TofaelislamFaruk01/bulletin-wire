@@ -172,6 +172,13 @@ const en = {
     removing: "Removing…",
   },
 
+  // Bangla calendar date in the header: "18 Agrahayan 1433".
+  calendar: {
+    banglaMonths: ["Boishakh", "Joishtho", "Asharh", "Srabon", "Bhadro", "Ashwin", "Kartik", "Agrahayan", "Poush", "Magh", "Falgun", "Chaitra"],
+    banglaDate: "{day} {month} {year}",
+    banglaLabel: "Bangla calendar",
+  },
+
   local: {
     today: "Today",
     cityToday: "{city} today",
