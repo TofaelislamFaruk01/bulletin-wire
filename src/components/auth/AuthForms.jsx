@@ -15,8 +15,8 @@ function safeNext(value, lang) {
 }
 
 const input =
-  "w-full rounded-full border border-rule bg-surface px-5 py-2.5 text-[15px] outline-none transition placeholder:text-faint focus:border-ink focus:ring-2 focus:ring-ink/10";
-const label = "mb-1.5 ml-1 block text-sm font-medium";
+  "w-full rounded-lg border border-rule bg-surface px-4 py-2.5 text-[15px] outline-none transition placeholder:text-faint focus:border-ink focus:ring-2 focus:ring-ink/10";
+const label = "mb-1.5 block text-sm font-medium";
 
 function Field({ id, labelText, error, children }) {
   return (
@@ -52,7 +52,7 @@ function PasswordInput({ id, name, autoComplete, invalid }) {
       <button
         type="button"
         onClick={() => setVisible((v) => !v)}
-        className="absolute right-2 top-1/2 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-faint hover:text-ink"
+        className="absolute right-2 top-1/2 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded text-faint hover:text-ink"
         aria-label={visible ? t.auth.hidePassword : t.auth.showPassword}
       >
         {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
@@ -66,7 +66,7 @@ function SubmitButton({ busy, children }) {
     <button
       type="submit"
       disabled={busy}
-      className="flex w-full items-center justify-center gap-2 rounded-full bg-ink py-3 text-sm font-semibold text-paper transition hover:opacity-85 disabled:opacity-60"
+      className="flex w-full items-center justify-center gap-2 rounded-lg bg-ink py-3 text-sm font-semibold text-paper transition hover:opacity-85 disabled:opacity-60"
     >
       {busy && <LoaderCircle className="size-4 animate-spin" />}
       {children}
@@ -94,7 +94,7 @@ function GoogleButton({ onDone, setError }) {
       type="button"
       onClick={click}
       disabled={busy}
-      className="flex w-full items-center justify-center gap-3 rounded-full border border-rule bg-surface py-2.5 text-sm font-semibold transition hover:border-ink disabled:opacity-60"
+      className="flex w-full items-center justify-center gap-3 rounded-lg border border-rule bg-surface py-2.5 text-sm font-semibold transition hover:border-ink disabled:opacity-60"
     >
       <svg viewBox="0 0 24 24" className="size-[18px]" aria-hidden="true">
         <path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.2-4.7 3.2-8z" />
