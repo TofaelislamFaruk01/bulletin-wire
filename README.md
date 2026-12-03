@@ -28,7 +28,7 @@ A modern news portal for Bangladesh and the world. It is the Next.js rebuild of 
 
 ## Tech stack
 
-Next.js 16 (App Router, Cache Components), React 19, Tailwind CSS 4, Firebase Auth and Firestore.
+Next.js 16 (App Router, Cache Components), React 19, Tailwind CSS 4, Firebase Auth and Firestore, hosted on Vercel, with CI on GitHub Actions.
 
 ## Getting started
 
@@ -65,6 +65,10 @@ No service account key is needed.
 2. On [vercel.com](https://vercel.com), import the repository. Vercel detects Next.js automatically.
 3. Add the environment variables from the table above.
 4. Deploy, then add the Vercel domain to Firebase's authorized domains.
+
+### Continuous integration
+
+`.github/workflows/ci.yml` runs `npm ci`, `npm run lint` and `npm run build` on every push to `main` and on every pull request. It needs no secrets. In Vercel, **Settings → Build and Deployment → Deployment Checks** requires this `build` check, so a deployment whose build fails is never promoted to production.
 
 To send visitors from the old Firebase Hosting URL to the new site, add a redirect to the old project's `firebase.json`:
 
