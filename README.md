@@ -11,6 +11,7 @@ A modern news portal for Bangladesh and the world. It is the Next.js rebuild of 
 - **Search** across every feed.
 - **Accounts**: email/password and Google sign-in, password reset, and profile name and photo.
 - **Saved stories**: kept in Firestore. The API checks the Firebase ID token (a JWT) on every request, and the Saved page checks an httpOnly session cookie on the server.
+- **Local weather and prayer times** for the visitor's city, from their IP address (Vercel adds the city and coordinates to each request; the IP never leaves Vercel). Without those headers, as in local development, it shows Dhaka. Taka exchange rates are the same for everyone.
 - Dark mode, a mobile-first layout, skeleton loading states, `sitemap.xml` and `robots.txt`.
 
 ## Tech stack

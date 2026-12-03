@@ -6,7 +6,7 @@ import MobileMenu from "./MobileMenu";
 import NavLinks, { NavLinkList } from "./NavLinks";
 import UserMenu from "./UserMenu";
 import ThemeToggle from "@/components/ThemeToggle";
-import WeatherChip from "@/components/dhaka/WeatherChip";
+import WeatherChip from "@/components/local/WeatherChip";
 import LanguageToggle, { LanguageToggleLinks } from "./LanguageToggle";
 
 export default function Header() {

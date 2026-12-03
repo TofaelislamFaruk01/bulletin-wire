@@ -2,12 +2,15 @@
 
 import { useNow } from "@/lib/use-now";
 
-const dhakaClock = new Intl.DateTimeFormat("en-GB", {
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-  timeZone: "Asia/Dhaka",
-});
+// Minutes since midnight, on the clock of the place the prayer times are for.
+function minutesIn(timeZone, now) {
+  try {
+    const hhmm = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone }).format(now);
+    return toMinutes(hhmm);
+  } catch {
+    return toMinutes(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now));
+  }
+}
 
 const toMinutes = (hhmm) => {
   const [h, m] = hhmm.split(":").map(Number);
@@ -20,11 +23,11 @@ const to12h = (hhmm) => {
 };
 
 /** Today's prayer times; the next one is highlighted once the browser knows the time. */
-export default function PrayerTimes({ times }) {
+export default function PrayerTimes({ times, timeZone = "Asia/Dhaka" }) {
   const now = useNow();
   let next = null;
   if (now) {
-    const current = toMinutes(dhakaClock.format(now));
+    const current = minutesIn(timeZone, now);
     // Sunrise is shown for reference but is not a prayer.
     next = times.find((t) => t.name !== "Sunrise" && toMinutes(t.time) > current)?.name ?? "Fajr";
   }

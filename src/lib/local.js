@@ -1,8 +1,34 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 
-// Free, keyless services for the "Dhaka today" widgets. Each one fails soft (returns null).
+// Free, keyless services for the local widgets. Each one fails soft (returns null).
 const TIMEOUT = 8000;
+
+export const DEFAULT_LOCATION = { city: "Dhaka", country: "BD", lat: 23.81, lon: 90.41, detected: false };
+
+/**
+ * The visitor's approximate location from their IP address. Vercel adds these headers to
+ * every request for free; the IP itself never leaves Vercel. Elsewhere (and in local
+ * development) the headers are missing, so we fall back to Dhaka.
+ */
+export function locationFromHeaders(headers) {
+  const lat = parseFloat(headers.get("x-vercel-ip-latitude"));
+  const lon = parseFloat(headers.get("x-vercel-ip-longitude"));
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return DEFAULT_LOCATION;
+
+  let city = headers.get("x-vercel-ip-city");
+  try {
+    city = city ? decodeURIComponent(city) : null;
+  } catch {}
+  return {
+    city: city || null,
+    country: headers.get("x-vercel-ip-country") || null,
+    // Rounded to ~10 km: plenty for weather and prayer times, and nearby visitors share a cache entry.
+    lat: Math.round(lat * 10) / 10,
+    lon: Math.round(lon * 10) / 10,
+    detected: true,
+  };
+}
 
 async function getJson(url) {
   try {
@@ -10,7 +36,7 @@ async function getJson(url) {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return await res.json();
   } catch (error) {
-    console.warn(`[dhaka] ${new URL(url).hostname} failed: ${error.message}`);
+    console.warn(`[local] ${new URL(url).hostname} failed: ${error.message}`);
     return null;
   }
 }
@@ -27,16 +53,16 @@ function describeWeather(code, isDay) {
   return { label: "Thunderstorm", icon: "storm" };
 }
 
-/** Current weather in Dhaka (Open-Meteo). */
-export async function getDhakaWeather() {
+/** Current weather at a point (Open-Meteo). */
+export async function getWeather(lat, lon) {
   "use cache";
   cacheLife("news");
-  cacheTag("dhaka-weather");
+  cacheTag("weather");
 
   const data = await getJson(
-    "https://api.open-meteo.com/v1/forecast?latitude=23.81&longitude=90.41" +
+    `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
       "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day" +
-      "&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=Asia%2FDhaka"
+      "&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto"
   );
   const c = data?.current;
   if (!c) return null;
@@ -50,13 +76,17 @@ export async function getDhakaWeather() {
   };
 }
 
-/** Today's prayer times for Dhaka (AlAdhan, Karachi method, Hanafi Asr: as used in Bangladesh). */
-export async function getPrayerTimes() {
+// South Asia uses the Karachi method with Hanafi Asr; elsewhere AlAdhan picks the local authority.
+const SOUTH_ASIA = new Set(["BD", "IN", "PK", "AF", "NP", "LK"]);
+
+/** Today's prayer times at a point (AlAdhan). */
+export async function getPrayerTimes(lat, lon, country) {
   "use cache";
   cacheLife("hours");
-  cacheTag("dhaka-prayer");
+  cacheTag("prayer");
 
-  const data = await getJson("https://api.aladhan.com/v1/timingsByCity?city=Dhaka&country=Bangladesh&method=1&school=1");
+  const params = SOUTH_ASIA.has(country) ? "&method=1&school=1" : "";
+  const data = await getJson(`https://api.aladhan.com/v1/timings?latitude=${lat}&longitude=${lon}${params}`);
   const t = data?.data?.timings;
   if (!t) return null;
   const hijri = data.data.date?.hijri;
@@ -69,6 +99,7 @@ export async function getPrayerTimes() {
       { name: "Maghrib", time: t.Maghrib },
       { name: "Isha", time: t.Isha },
     ],
+    timezone: data.data.meta?.timezone ?? "Asia/Dhaka",
     hijri: hijri ? `${hijri.day} ${hijri.month?.en} ${hijri.year} AH` : null,
   };
 }
@@ -82,7 +113,7 @@ const CURRENCIES = [
   { code: "INR", name: "Indian rupee" },
 ];
 
-/** Taka value of common currencies (ExchangeRate-API open access, updated daily). */
+/** Taka value of common currencies (ExchangeRate-API open access, updated daily). Same for everyone. */
 export async function getTakaRates() {
   "use cache";
   cacheLife("hours");
