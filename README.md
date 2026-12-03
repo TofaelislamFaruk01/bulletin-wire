@@ -10,14 +10,14 @@ A modern news portal for Bangladesh and the world. It is the Next.js rebuild of 
 - **Article pages**: a summary, a link to the full story on the publisher's site, share buttons (Facebook, X, WhatsApp, LinkedIn, copy link, and the phone's own share menu), related stories, and Open Graph and JSON-LD for search and social previews.
 - **Search** across every feed.
 - **Accounts**: email/password and Google sign-in, password reset, and profile name and photo.
-- **Saved stories**: kept in Firestore. The API checks the Firebase ID token (a JWT) on every request, and the Saved page checks an httpOnly session cookie on the server.
+- **Saved stories**: kept in Firestore and read and written from the browser. Firebase checks the reader's sign-in token (a JWT) on every request, and `firestore.rules` lets each reader reach only their own saved stories.
 - **Full Bangla site** at `/bn` (English stays at `/`; the old `/bangla` link redirects to `/bn`). Menus, forms, dates, digits, prayer names and weather are all in Bangla. The news comes straight from Bangla publishers (Prothom Alo, BBC Bangla, Jago News, Dhaka Post), with no machine translation, and each story's URL decides its section. Trending topics are counted from Bangla headlines.
 - **Local weather and prayer times** for the visitor's city, from their IP address (Vercel adds the city and coordinates to each request; the IP never leaves Vercel). Without those headers, as in local development, it shows Dhaka. Taka exchange rates are the same for everyone.
 - Dark mode, a mobile-first layout, skeleton loading states, `sitemap.xml` and `robots.txt`.
 
 ## Tech stack
 
-Next.js 16 (App Router, Cache Components), React 19, Tailwind CSS 4, Firebase Auth, Firebase Admin and Firestore.
+Next.js 16 (App Router, Cache Components), React 19, Tailwind CSS 4, Firebase Auth and Firestore.
 
 ## Getting started
 
@@ -34,17 +34,19 @@ The site runs without any keys: news comes from the free RSS feeds. Sign-in and 
 | Variable | Where to find it | Needed for |
 |---|---|---|
 | `NEXT_PUBLIC_FIREBASE_*` | Firebase Console → Project settings → General → Your apps | Sign-in |
-| `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` | Project settings → Service accounts → Generate new private key | Server JWT checks and saved stories (**secret**) |
 | `NEWSDATA_API_KEY` | [newsdata.io](https://newsdata.io) dashboard | More news sources (optional, **secret**) |
 | `NEXT_PUBLIC_SITE_URL` | Your live URL | Sitemap and share previews |
 
-The service account and NewsData key are secrets. Keep them only in `.env.local` and in your hosting provider's environment settings, never in git.
+The NewsData key is a secret. Keep them only in `.env.local` and in your hosting provider's environment settings, never in git.
 
 ### Firebase setup
 
 1. **Authentication → Sign-in method**: enable Email/Password and Google.
 2. **Authentication → Settings → Authorized domains**: add your live domain (for example `your-app.vercel.app`).
-3. **Firestore Database**: create a database. Saved stories are stored at `users/{uid}/bookmarks/{id}` and are only written by the server.
+3. **Firestore Database**: create a database (production mode; a nearby region such as `asia-south1`).
+4. **Firestore Database → Rules**: paste the contents of [`firestore.rules`](firestore.rules) and select **Publish**. Saved stories are stored at `users/{uid}/bookmarks/{id}`; the rules let only that signed-in reader read or change them, and allow only the expected fields.
+
+No service account key is needed.
 
 ## Deploying to Vercel
 
@@ -65,15 +67,12 @@ To send visitors from the old Firebase Hosting URL to the new site, add a redire
 src/
   proxy.js             language routing: "/" is English, "/bn" is Bangla
   app/[lang]/          routes: front page, category/[slug], news/[slug], search, bookmarks, login, register, about
-    api/auth/session   swaps a Firebase ID token for an httpOnly session cookie
-    api/bookmarks      saved stories (requires Authorization: Bearer <ID token>)
   components/          layout (header, ticker, footer), news cards, auth forms
   lib/
     categories.js      sections and the RSS feeds behind each one (English and Bangla)
     i18n/              en.js and bn.js dictionaries, URL and number helpers
     news.js            fetching, parsing and caching news
-    auth-server.js     server-side JWT and session-cookie checks
-    firebase/          client and admin SDK setup
+    firebase/          client SDK setup (Auth and Firestore)
 ```
 
 To add a section or a news source, edit `src/lib/categories.js`.

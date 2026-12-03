@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useReducer, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useReducer, useState } from "react";
 import {
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
@@ -11,7 +11,8 @@ import {
   signOut,
   updateProfile,
 } from "firebase/auth";
-import { getClientAuth, isFirebaseConfigured } from "@/lib/firebase/client";
+import { collection, deleteDoc, doc, onSnapshot, orderBy, query, serverTimestamp, setDoc } from "firebase/firestore";
+import { getClientAuth, getClientDb, isFirebaseConfigured } from "@/lib/firebase/client";
 
 const AuthContext = createContext(null);
 
@@ -21,25 +22,29 @@ export function authErrorMessage(error, t) {
   return messages[error?.code] ?? messages.generic;
 }
 
-// Exchange the fresh ID token for an httpOnly session cookie, used by server-rendered pages.
-async function startServerSession(user) {
-  try {
-    const idToken = await user.getIdToken(true);
-    await fetch("/api/auth/session", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ idToken }),
-    });
-  } catch {
-    // The site still works without it; only server-protected pages need the cookie.
-  }
+// What a saved story keeps: enough to list it after it leaves the news feeds.
+// firestore.rules accepts exactly these fields.
+function bookmarkData(article) {
+  const text = (value, max) => String(value ?? "").slice(0, max);
+  return {
+    title: text(article.title, 300),
+    slug: text(article.slug, 200),
+    summary: text(article.summary, 600),
+    image: article.image ? text(article.image, 1000) : null,
+    link: text(article.link, 1000),
+    source: text(article.source, 100),
+    publishedAt: article.publishedAt ?? null,
+    lang: article.lang === "bn" ? "bn" : "en",
+    savedAt: serverTimestamp(),
+  };
 }
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(isFirebaseConfigured);
-  const [bookmarkIds, setBookmarkIds] = useState(() => new Set());
-  const [bookmarksEnabled, setBookmarksEnabled] = useState(true);
+  // The signed-in reader's saved stories, kept live by Firestore. `uid` says whose they are,
+  // so a previous reader's list never shows after switching accounts.
+  const [saved, setSaved] = useState({ uid: null, items: [], error: null });
   // Firebase mutates the user object in place, so profile updates need an explicit re-render.
   const [, refreshUser] = useReducer((n) => n + 1, 0);
 
@@ -50,37 +55,31 @@ export function AuthProvider({ children }) {
     return onAuthStateChanged(auth, (current) => {
       setUser(current);
       setLoading(false);
-      if (!current) setBookmarkIds(new Set());
     });
   }, []);
 
-  /** fetch() with "Authorization: Bearer <Firebase ID token>". */
-  const authFetch = useCallback(
-    async (url, options = {}) => {
-      if (!user) throw new Error("Not signed in");
-      const token = await user.getIdToken();
-      return fetch(url, {
-        ...options,
-        headers: { ...options.headers, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      });
-    },
-    [user]
-  );
-
+  // Saved stories, newest first. Also fires right away for this browser's own changes,
+  // so the Save button and the Saved page update before the server answers.
   useEffect(() => {
-    if (!user) return;
-    let cancelled = false;
-    authFetch("/api/bookmarks")
-      .then(async (res) => {
-        if (cancelled) return;
-        if (res.status === 503) return setBookmarksEnabled(false);
-        if (res.ok) setBookmarkIds(new Set((await res.json()).ids));
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [user, authFetch]);
+    const db = getClientDb();
+    if (!user || !db) return;
+    const uid = user.uid;
+    const list = query(collection(db, "users", uid, "bookmarks"), orderBy("savedAt", "desc"));
+    return onSnapshot(
+      list,
+      (snap) => setSaved({ uid, items: snap.docs.map((d) => ({ ...d.data(), id: d.id, savedAt: undefined })), error: null }),
+      // Usually: Firestore is not turned on yet, or the rules are not published.
+      (error) => {
+        console.error("[bookmarks]", error.code, error.message);
+        setSaved({ uid, items: [], error: error.code });
+      }
+    );
+  }, [user]);
+
+  const current = user && saved.uid === user.uid ? saved : null;
+  const bookmarks = useMemo(() => current?.items ?? [], [current]);
+  const bookmarkIds = useMemo(() => new Set(bookmarks.map((b) => b.id)), [bookmarks]);
+  const bookmarksStatus = !user ? "signed-out" : !current ? "loading" : current.error ? "unavailable" : "ready";
 
   const requireAuth = () => {
     const auth = getClientAuth();
@@ -92,13 +91,11 @@ export function AuthProvider({ children }) {
 
   const signIn = async (email, password) => {
     const { user: signedIn } = await signInWithEmailAndPassword(requireAuth(), email, password);
-    await startServerSession(signedIn);
     return signedIn;
   };
 
   const signInWithGoogle = async () => {
     const { user: signedIn } = await signInWithPopup(requireAuth(), new GoogleAuthProvider());
-    await startServerSession(signedIn);
     return signedIn;
   };
 
@@ -106,46 +103,33 @@ export function AuthProvider({ children }) {
     const { user: created } = await createUserWithEmailAndPassword(requireAuth(), email, password);
     await updateProfile(created, { displayName: name, photoURL: photoURL || null });
     refreshUser(); // so the header shows the new name and photo right away
-    await startServerSession(created);
     return created;
   };
 
   const resetPassword = (email) => sendPasswordResetEmail(requireAuth(), email);
 
   const logOut = async () => {
-    await fetch("/api/auth/session", { method: "DELETE" }).catch(() => {});
     const auth = getClientAuth();
     if (auth) await signOut(auth);
   };
 
+  const bookmarkRef = (id) => {
+    const db = getClientDb();
+    if (!user || !db) throw new Error("Not signed in");
+    return doc(db, "users", user.uid, "bookmarks", String(id));
+  };
+
+  /** Saves or un-saves a story. Resolves to true when it is now saved. */
   const toggleBookmark = async (article) => {
-    const saved = bookmarkIds.has(article.id);
-    const next = new Set(bookmarkIds);
-    if (saved) next.delete(article.id);
-    else next.add(article.id);
-    setBookmarkIds(next); // optimistic
-
-    const res = saved
-      ? await authFetch(`/api/bookmarks?id=${encodeURIComponent(article.id)}`, { method: "DELETE" })
-      : await authFetch("/api/bookmarks", { method: "POST", body: JSON.stringify({ article }) });
-
-    if (!res.ok) {
-      setBookmarkIds(bookmarkIds); // roll back
-      if (res.status === 503) setBookmarksEnabled(false);
-      throw new Error((await res.json().catch(() => ({}))).error ?? "Could not update bookmark.");
+    if (bookmarkIds.has(article.id)) {
+      await deleteDoc(bookmarkRef(article.id));
+      return false;
     }
-    return !saved;
+    await setDoc(bookmarkRef(article.id), bookmarkData(article));
+    return true;
   };
 
-  const removeBookmark = async (id) => {
-    const res = await authFetch(`/api/bookmarks?id=${encodeURIComponent(id)}`, { method: "DELETE" });
-    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? "Could not remove bookmark.");
-    setBookmarkIds((ids) => {
-      const next = new Set(ids);
-      next.delete(id);
-      return next;
-    });
-  };
+  const removeBookmark = (id) => deleteDoc(bookmarkRef(id));
 
   const value = {
     user,
@@ -156,9 +140,10 @@ export function AuthProvider({ children }) {
     register,
     resetPassword,
     logOut,
-    authFetch,
+    bookmarks,
     bookmarkIds,
-    bookmarksEnabled,
+    bookmarksStatus,
+    bookmarksEnabled: bookmarksStatus !== "unavailable",
     toggleBookmark,
     removeBookmark,
   };

@@ -10,7 +10,6 @@ const nextConfig = {
       expire: 86400, // never serve anything older than a day
     },
   },
-  serverExternalPackages: ["firebase-admin"],
   turbopack: {
     rules: {
       "*.css": {

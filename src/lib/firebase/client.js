@@ -2,6 +2,7 @@
 
 import { getApp, getApps, initializeApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
+import { getFirestore } from "firebase/firestore";
 
 // Same Firebase project as the old site, so existing accounts keep working.
 const config = {
@@ -15,14 +16,25 @@ const config = {
 
 export const isFirebaseConfigured = Boolean(config.apiKey && config.authDomain && config.projectId);
 
-let auth = null;
+let app = null;
+
+function clientApp() {
+  if (!isFirebaseConfigured || typeof window === "undefined") return null;
+  app ??= getApps().length ? getApp() : initializeApp(config);
+  return app;
+}
 
 /** Firebase Auth, or null when the NEXT_PUBLIC_FIREBASE_* variables are missing. */
 export function getClientAuth() {
-  if (!isFirebaseConfigured || typeof window === "undefined") return null;
-  if (!auth) {
-    const app = getApps().length ? getApp() : initializeApp(config);
-    auth = getAuth(app);
-  }
-  return auth;
+  const current = clientApp();
+  return current ? getAuth(current) : null;
+}
+
+/**
+ * Firestore, used straight from the browser for saved stories. Safe without a server key:
+ * firestore.rules lets each signed-in reader touch only users/{their uid}/bookmarks.
+ */
+export function getClientDb() {
+  const current = clientApp();
+  return current ? getFirestore(current) : null;
 }

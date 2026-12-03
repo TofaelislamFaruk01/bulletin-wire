@@ -8,8 +8,9 @@ import { useLocale } from "./LocaleProvider";
  * next/link that keeps the reader in their language: href="/search" goes to
  * "/bn/search" on the Bangla site. Pass a full URL or `locale` to opt out.
  */
-export default function Link({ href, locale, ...props }) {
+export default function Link({ href, locale, prefetch, ...props }) {
   const { lang } = useLocale();
   const target = typeof href === "string" ? localePath(locale ?? lang, href) : href;
-  return <NextLink href={target} {...props} />;
+  const otherEdition = locale && locale !== lang;
+  return <NextLink href={target} prefetch={otherEdition ? false : prefetch} {...props} />;
 }

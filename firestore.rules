@@ -1,0 +1,35 @@
+rules_version = '2';
+
+// Paste into Firebase Console > Firestore Database > Rules, then Publish.
+// Each signed-in reader can read and change only their own saved stories.
+// Firebase checks the sign-in token (a signed JWT) before these rules run.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId}/bookmarks/{storyId} {
+      allow read, delete: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && storyId.size() <= 200
+        && validBookmark(request.resource.data);
+    }
+
+    // Everything else stays closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+
+  function validBookmark(d) {
+    return d.keys().hasOnly(['title', 'slug', 'summary', 'image', 'link', 'source', 'publishedAt', 'lang', 'savedAt'])
+      && d.keys().hasAll(['title', 'slug', 'link', 'lang', 'savedAt'])
+      && d.title is string && d.title.size() <= 300
+      && d.slug is string && d.slug.size() <= 200
+      && (!('summary' in d) || (d.summary is string && d.summary.size() <= 600))
+      && (!('image' in d) || d.image == null || (d.image is string && d.image.size() <= 1000))
+      && d.link is string && d.link.size() <= 1000
+      && (!('source' in d) || (d.source is string && d.source.size() <= 100))
+      && (!('publishedAt' in d) || d.publishedAt == null || (d.publishedAt is string && d.publishedAt.size() <= 40))
+      && d.lang in ['en', 'bn']
+      && d.savedAt == request.time;
+  }
+}
