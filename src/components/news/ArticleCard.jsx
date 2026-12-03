@@ -7,7 +7,7 @@ const href = (article) => `/news/${article.slug}`;
 
 export function Kicker({ article, className = "" }) {
   const category = getCategory(article.category);
-  if (!category || category.slug === "top") return null;
+  if (!category || category.slug === "top" || category.lang) return null;
   return (
     <span className={`text-[11px] font-bold uppercase tracking-widest text-accent ${className}`}>{category.name}</span>
   );
@@ -20,7 +20,7 @@ export function Meta({ article, className = "" }) {
       {article.publishedAt && (
         <>
           <span aria-hidden="true">·</span>
-          <TimeAgo iso={article.publishedAt} />
+          <TimeAgo iso={article.publishedAt} lang={article.lang} />
         </>
       )}
     </p>
@@ -30,7 +30,7 @@ export function Meta({ article, className = "" }) {
 /** The front-page hero: biggest image and headline on the page. */
 export function LeadStory({ article }) {
   return (
-    <article className="group">
+    <article className="group" lang={article.lang === "bn" ? "bn" : undefined}>
       <Link href={href(article)} className="block">
         <div className="overflow-hidden">
           <NewsImage
@@ -59,7 +59,7 @@ export function LeadStory({ article }) {
 export function StoryCard({ article, size = "md", showSummary = false, kicker = true }) {
   const large = size === "lg";
   return (
-    <article className="group">
+    <article className="group" lang={article.lang === "bn" ? "bn" : undefined}>
       <Link href={href(article)} className="block">
         <div className="overflow-hidden">
           <NewsImage
@@ -90,7 +90,7 @@ export function StoryCard({ article, size = "md", showSummary = false, kicker = 
 /** Headline on the left, small thumbnail on the right. */
 export function StoryRow({ article, showImage = true, kicker = true }) {
   return (
-    <article className="group">
+    <article className="group" lang={article.lang === "bn" ? "bn" : undefined}>
       <Link href={href(article)} className="flex gap-4">
         <div className="min-w-0 flex-1">
           {kicker && <Kicker article={article} />}
@@ -110,7 +110,7 @@ export function StoryRow({ article, showImage = true, kicker = true }) {
 /** Text-only numbered line for "Latest" lists. */
 export function StoryLine({ article, index }) {
   return (
-    <article className="group">
+    <article className="group" lang={article.lang === "bn" ? "bn" : undefined}>
       <Link href={href(article)} className="flex gap-3">
         {index != null && (
           <span className="w-7 shrink-0 font-serif text-2xl font-bold leading-none text-accent/80">{index + 1}</span>

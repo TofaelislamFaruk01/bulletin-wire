@@ -1,7 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { XMLParser } from "fast-xml-parser";
-import { CATEGORIES, TOP_STORIES, getCategory } from "./categories";
+import { BANGLA_EDITION, CATEGORIES, TOP_STORIES, getCategory } from "./categories";
 import { hashString, idFromSlug, slugify, stripHtml, truncateWords } from "./utils";
 
 /**
@@ -59,9 +59,12 @@ function pickImage(item, html) {
 
 function makeArticle({ title, summary, image, link, source, author, category, publishedAt }) {
   const id = hashString(link);
+  const lang = getCategory(category)?.lang ?? "en";
   return {
     id,
-    slug: `${slugify(title) || "story"}-${id}`,
+    // Bangla titles have no Latin letters to put in the URL.
+    slug: `${slugify(title) || (lang === "bn" ? "bangla" : "story")}-${id}`,
+    lang,
     title,
     summary,
     image: image || null,
@@ -122,7 +125,8 @@ async function fetchNewsData(query, category) {
   const key = process.env.NEWSDATA_API_KEY;
   if (!key) return [];
   try {
-    const url = `https://newsdata.io/api/1/latest?apikey=${encodeURIComponent(key)}&language=en&removeduplicate=1&${query}`;
+    const language = query.includes("language=") ? "" : "&language=en";
+    const url = `https://newsdata.io/api/1/latest?apikey=${encodeURIComponent(key)}&removeduplicate=1${language}&${query}`;
     const res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
@@ -151,7 +155,8 @@ function dedupeAndSort(articles) {
   const seenTitles = new Set();
   const unique = [];
   for (const article of articles) {
-    const titleKey = slugify(article.title);
+    // Not slugify: it would reduce every Bangla title to "".
+    const titleKey = article.title.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
     if (seenIds.has(article.id) || seenTitles.has(titleKey)) continue;
     seenIds.add(article.id);
     seenTitles.add(titleKey);
@@ -182,8 +187,60 @@ export async function getAllNews() {
   cacheLife("news");
   cacheTag("news");
 
-  const lists = await Promise.all([...CATEGORIES.map((c) => getCategoryNews(c.slug)), getCategoryNews(TOP_STORIES.slug)]);
+  const lists = await Promise.all([
+    ...CATEGORIES.map((c) => getCategoryNews(c.slug)),
+    getCategoryNews(TOP_STORIES.slug),
+    getCategoryNews(BANGLA_EDITION.slug),
+  ]);
   return dedupeAndSort(lists.flat());
+}
+
+// Capitalised words that start sentences or are too general to be a "topic".
+const NOT_TOPICS = new Set(
+  (
+    "a an the and or but of in on at to for from by with as is are was were be been has have had it its this that these those " +
+    "he she they we you i his her their our my who what when where why how which after before over under into about against " +
+    "says said say new more most first last one two three four five six seven eight nine ten man woman men women people " +
+    "how what why watch live video analysis opinion review latest update could would should will can may might must not no " +
+    "mr mrs ms dr sir uk us bbc week weeks year years day days today tomorrow yesterday monday tuesday wednesday thursday " +
+    "friday saturday sunday january february march april may june july august september october november december govt " +
+    "utd city fc vs v man mps mp pm chief court police minister president"
+  ).split(" ")
+);
+
+/**
+ * What people are talking about: names and places that appear in several headlines today.
+ * A "topic" is one or two consecutive capitalised words, e.g. "Dhaka" or "Donald Trump".
+ */
+export async function getTrendingTopics(limit = 10) {
+  "use cache";
+  cacheLife("news");
+  cacheTag("news");
+
+  const counts = new Map();
+  for (const article of await getAllNews()) {
+    if (article.lang !== "en") continue;
+    const words = article.title.replace(/[‘’“”"'?!:,;.()\[\]]/g, " ").split(/\s+/).filter(Boolean);
+    const found = new Set();
+    for (let i = 0; i < words.length; i++) {
+      const word = words[i];
+      if (!/^[A-Z][a-zA-Z-]{2,}$/.test(word) || NOT_TOPICS.has(word.toLowerCase())) continue;
+      const nextWord = words[i + 1];
+      if (nextWord && /^[A-Z][a-zA-Z-]{2,}$/.test(nextWord) && !NOT_TOPICS.has(nextWord.toLowerCase())) {
+        found.add(`${word} ${nextWord}`);
+        i++;
+      } else {
+        found.add(word);
+      }
+    }
+    for (const topic of found) counts.set(topic, (counts.get(topic) ?? 0) + 1);
+  }
+
+  return [...counts.entries()]
+    .filter(([, n]) => n >= 2)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, limit)
+    .map(([topic]) => topic);
 }
 
 export async function getArticle(slug) {

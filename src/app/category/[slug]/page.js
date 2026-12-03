@@ -11,7 +11,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   const category = getCategory(slug);
-  if (!category || slug === "top") return { title: "Section not found" };
+  if (!CATEGORIES.includes(category)) return { title: "Section not found" };
   return {
     title: `${category.name} news`,
     description: `Latest ${category.name.toLowerCase()} news. ${category.description}`,
@@ -22,7 +22,7 @@ export async function generateMetadata({ params }) {
 export default async function CategoryPage({ params }) {
   const { slug } = await params;
   const category = getCategory(slug);
-  if (!category || slug === "top") notFound();
+  if (!CATEGORIES.includes(category)) notFound();
 
   const stories = await getCategoryNews(slug);
 

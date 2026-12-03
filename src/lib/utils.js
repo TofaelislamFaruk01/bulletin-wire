@@ -79,28 +79,51 @@ export function readingTime(text) {
 }
 
 // Deterministic (timezone pinned), so server and browser render the same string.
-const dateFormatter = new Intl.DateTimeFormat("en-GB", {
+const DATE_OPTIONS = {
   day: "numeric",
   month: "short",
   year: "numeric",
   hour: "2-digit",
   minute: "2-digit",
   timeZone: "Asia/Dhaka",
-});
+};
+const dateFormatters = {
+  en: new Intl.DateTimeFormat("en-GB", DATE_OPTIONS),
+  bn: new Intl.DateTimeFormat("bn-BD", DATE_OPTIONS),
+};
+const bnNumber = new Intl.NumberFormat("bn-BD");
 
-export function formatDate(iso) {
-  return iso ? dateFormatter.format(new Date(iso)) : "";
+export function formatDate(iso, lang = "en") {
+  return iso ? (dateFormatters[lang] ?? dateFormatters.en).format(new Date(iso)) : "";
 }
 
-export function timeAgo(iso, now) {
+const AGO = {
+  en: {
+    now: "Just now",
+    min: (n) => `${n} min ago`,
+    hr: (n) => `${n} hr${n > 1 ? "s" : ""} ago`,
+    day: (n) => `${n} day${n > 1 ? "s" : ""} ago`,
+  },
+  bn: {
+    now: "এইমাত্র",
+    min: (n) => `${bnNumber.format(n)} মিনিট আগে`,
+    hr: (n) => `${bnNumber.format(n)} ঘণ্টা আগে`,
+    day: (n) => `${bnNumber.format(n)} দিন আগে`,
+  },
+};
+
+export function timeAgo(iso, now, lang = "en") {
   if (!iso) return "";
+  const t = AGO[lang] ?? AGO.en;
   const seconds = Math.round((now - new Date(iso).getTime()) / 1000);
-  if (seconds < 60) return "Just now";
+  if (seconds < 60) return t.now;
   const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 60) return t.min(minutes);
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours} hr${hours > 1 ? "s" : ""} ago`;
+  if (hours < 24) return t.hr(hours);
   const days = Math.round(hours / 24);
-  if (days < 7) return `${days} day${days > 1 ? "s" : ""} ago`;
-  return formatDate(iso);
+  if (days < 7) return t.day(days);
+  return formatDate(iso, lang);
 }
+
+export const toBanglaDigits = (n) => bnNumber.format(n);

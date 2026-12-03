@@ -99,3 +99,14 @@ body {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* Bangla text: its own typefaces for body and headlines. */
+[lang="bn"] {
+  font-family: var(--font-bn-sans), var(--font-inter), sans-serif;
+  --font-serif-display: var(--font-bn-serif);
+  --font-inter: var(--font-bn-sans);
+  line-height: 1.6;
+}
+[lang="bn"] .font-serif {
+  line-height: 1.4;
+}

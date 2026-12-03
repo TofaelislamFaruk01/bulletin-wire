@@ -3,6 +3,7 @@ import { getCategoryNews } from "@/lib/news";
 import { LeadStory, StoryCard, StoryLine, StoryRow } from "@/components/news/ArticleCard";
 import SectionBlock, { pickStories } from "@/components/news/SectionBlock";
 import EmptyState from "@/components/news/EmptyState";
+import DhakaToday from "@/components/dhaka/DhakaToday";
 
 // Front-page sections, top to bottom.
 const SECTIONS = [
@@ -75,6 +76,10 @@ export default async function HomePage() {
           ))}
         </section>
       )}
+
+      <div className="mt-14">
+        <DhakaToday />
+      </div>
 
       <div className="mt-16 space-y-16">
         {main.map((s) => (

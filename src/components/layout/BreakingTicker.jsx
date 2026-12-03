@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getCategoryNews } from "@/lib/news";
+import JustInBanner from "./JustInBanner";
 
 export default async function BreakingTicker() {
   const stories = (await getCategoryNews("top")).slice(0, 10);
@@ -35,4 +36,12 @@ export default async function BreakingTicker() {
       </div>
     </div>
   );
+}
+
+/** The newest story, for the "Just in" alert (the browser decides whether it is fresh enough). */
+export async function LatestAlert() {
+  const [newest] = await getCategoryNews("top");
+  if (!newest) return null;
+  const { id, slug, title, lang, publishedAt } = newest;
+  return <JustInBanner story={{ id, slug, title, lang, publishedAt }} />;
 }

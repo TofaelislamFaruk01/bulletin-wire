@@ -6,6 +6,8 @@ import MobileMenu from "./MobileMenu";
 import NavLinks, { NavLinkList } from "./NavLinks";
 import UserMenu from "./UserMenu";
 import ThemeToggle from "@/components/ThemeToggle";
+import WeatherChip from "@/components/dhaka/WeatherChip";
+import LanguageToggle, { LanguageToggleLinks } from "./LanguageToggle";
 
 export default function Header() {
   return (
@@ -13,13 +15,17 @@ export default function Header() {
       {/* Top strip */}
       <div className="border-b border-rule">
         <div className="mx-auto flex h-11 max-w-7xl items-center justify-between gap-4 px-4 text-xs text-muted sm:px-6">
-          <div className="hidden items-center gap-3 sm:flex">
-            <DateLine />
-            <span className="h-3 w-px bg-rule" />
-            <span>Dhaka edition</span>
+          <div className="flex items-center gap-3">
+            <span className="hidden md:inline">
+              <DateLine />
+            </span>
+            <span className="hidden h-3 w-px bg-rule md:inline-block" />
+            <WeatherChip />
           </div>
-          <span className="sm:hidden" />
           <div className="flex items-center gap-2">
+            <Suspense fallback={<LanguageToggleLinks />}>
+              <LanguageToggle />
+            </Suspense>
             <ThemeToggle />
             <UserMenu />
           </div>

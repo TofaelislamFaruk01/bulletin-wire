@@ -1,14 +1,19 @@
-import { Inter, Source_Serif_4, UnifrakturMaguntia } from "next/font/google";
+import { Hind_Siliguri, Inter, Noto_Serif_Bengali, Source_Serif_4, UnifrakturMaguntia } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import Header from "@/components/layout/Header";
-import BreakingTicker from "@/components/layout/BreakingTicker";
+import BreakingTicker, { LatestAlert } from "@/components/layout/BreakingTicker";
+import TrendingBar from "@/components/layout/TrendingBar";
+import BackToTop from "@/components/BackToTop";
 import Footer from "@/components/layout/Footer";
 import { themeScript } from "@/lib/theme-script";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const serif = Source_Serif_4({ subsets: ["latin"], variable: "--font-serif-display", style: ["normal", "italic"] });
 const masthead = UnifrakturMaguntia({ subsets: ["latin"], weight: "400", variable: "--font-unifraktur" });
+// Bangla edition: loaded only where lang="bn" text appears.
+const banglaSans = Hind_Siliguri({ subsets: ["bengali"], weight: ["400", "500", "600"], variable: "--font-bn-sans", preload: false });
+const banglaSerif = Noto_Serif_Bengali({ subsets: ["bengali"], weight: ["600", "700"], variable: "--font-bn-serif", preload: false });
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
@@ -40,12 +45,13 @@ export default function RootLayout({ children }) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${inter.variable} ${serif.variable} ${masthead.variable} antialiased`}
+      className={`${inter.variable} ${serif.variable} ${masthead.variable} ${banglaSans.variable} ${banglaSerif.variable} antialiased`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className="flex min-h-screen flex-col font-sans">
+      {/* Browser extensions often add attributes to <body>; that is not a real mismatch. */}
+      <body className="flex min-h-screen flex-col font-sans" suppressHydrationWarning>
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded focus:bg-ink focus:px-4 focus:py-2 focus:text-paper"
@@ -54,11 +60,14 @@ export default function RootLayout({ children }) {
         </a>
         <AuthProvider>
           <Header />
+          <LatestAlert />
           <BreakingTicker />
+          <TrendingBar />
           <main id="main" className="flex-1">
             {children}
           </main>
           <Footer />
+          <BackToTop />
         </AuthProvider>
       </body>
     </html>

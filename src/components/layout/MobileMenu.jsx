@@ -75,6 +75,9 @@ export default function MobileMenu() {
             </ul>
 
             <div className="mt-6 flex flex-col gap-2 text-sm text-muted">
+              <Link href="/bangla" onClick={close} lang="bn" className="font-semibold text-ink">
+                বাংলা সংস্করণ
+              </Link>
               <Link href="/bookmarks" onClick={close}>
                 Saved stories
               </Link>

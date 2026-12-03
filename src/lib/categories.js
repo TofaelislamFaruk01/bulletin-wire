@@ -74,7 +74,21 @@ export const TOP_STORIES = {
   newsdata: "category=top",
 };
 
+// The Bangla edition (/bangla): Bangla-language feeds, shown with Bangla type and labels.
+export const BANGLA_EDITION = {
+  slug: "bangla",
+  name: "বাংলা",
+  description: "বাংলাদেশ ও বিশ্বের সর্বশেষ খবর",
+  lang: "bn",
+  sources: [
+    { name: "প্রথম আলো", url: "https://www.prothomalo.com/feed/" },
+    { name: "বিবিসি বাংলা", url: "https://feeds.bbci.co.uk/bengali/rss.xml" },
+  ],
+  newsdata: "country=bd&language=bn",
+};
+
 export function getCategory(slug) {
   if (slug === TOP_STORIES.slug) return TOP_STORIES;
+  if (slug === BANGLA_EDITION.slug) return BANGLA_EDITION;
   return CATEGORIES.find((c) => c.slug === slug) ?? null;
 }
