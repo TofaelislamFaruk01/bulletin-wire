@@ -1,18 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useReducer, useState } from "react";
-import {
-  GoogleAuthProvider,
-  createUserWithEmailAndPassword,
-  onAuthStateChanged,
-  sendPasswordResetEmail,
-  signInWithEmailAndPassword,
-  signInWithPopup,
-  signOut,
-  updateProfile,
-} from "firebase/auth";
-import { collection, deleteDoc, doc, onSnapshot, orderBy, query, serverTimestamp, setDoc } from "firebase/firestore";
-import { getClientAuth, getClientDb, isFirebaseConfigured } from "@/lib/firebase/client";
+import { isFirebaseConfigured, loadAuth, loadFirestore } from "@/lib/firebase/client";
 
 const AuthContext = createContext(null);
 
@@ -24,7 +13,7 @@ export function authErrorMessage(error, t) {
 
 // What a saved story keeps: enough to list it after it leaves the news feeds.
 // firestore.rules accepts exactly these fields.
-function bookmarkData(article) {
+function bookmarkData(article, serverTimestamp) {
   const text = (value, max) => String(value ?? "").slice(0, max);
   return {
     title: text(article.title, 300),
@@ -39,6 +28,16 @@ function bookmarkData(article) {
   };
 }
 
+async function requireAuth() {
+  const loaded = await loadAuth();
+  if (!loaded) {
+    throw Object.assign(new Error("Firebase is not configured. Add the NEXT_PUBLIC_FIREBASE_* values to .env.local."), {
+      code: "not-configured",
+    });
+  }
+  return loaded;
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(isFirebaseConfigured);
@@ -48,32 +47,52 @@ export function AuthProvider({ children }) {
   // Firebase mutates the user object in place, so profile updates need an explicit re-render.
   const [, refreshUser] = useReducer((n) => n + 1, 0);
 
+  // Firebase Auth is downloaded after the page has rendered, not as part of it.
   useEffect(() => {
-    const auth = getClientAuth();
-    if (!auth) return;
-    // The returned unsubscribe runs when the provider unmounts.
-    return onAuthStateChanged(auth, (current) => {
-      setUser(current);
-      setLoading(false);
+    let unsubscribe = () => {};
+    let cancelled = false;
+    loadAuth().then((loaded) => {
+      if (cancelled || !loaded) return;
+      unsubscribe = loaded.sdk.onAuthStateChanged(loaded.auth, (current) => {
+        setUser(current);
+        setLoading(false);
+      });
     });
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
   }, []);
 
-  // Saved stories, newest first. Also fires right away for this browser's own changes,
-  // so the Save button and the Saved page update before the server answers.
+  // Saved stories, newest first. Firestore is downloaded only once someone is signed in.
+  // The listener also fires right away for this browser's own changes, so the Save button
+  // and the Saved page update before the server answers.
   useEffect(() => {
-    const db = getClientDb();
-    if (!user || !db) return;
+    if (!user) return;
     const uid = user.uid;
-    const list = query(collection(db, "users", uid, "bookmarks"), orderBy("savedAt", "desc"));
-    return onSnapshot(
-      list,
-      (snap) => setSaved({ uid, items: snap.docs.map((d) => ({ ...d.data(), id: d.id, savedAt: undefined })), error: null }),
+    let unsubscribe = () => {};
+    let cancelled = false;
+    const fail = (error) => {
+      console.error("[bookmarks]", error.code, error.message);
       // Usually: Firestore is not turned on yet, or the rules are not published.
-      (error) => {
-        console.error("[bookmarks]", error.code, error.message);
-        setSaved({ uid, items: [], error: error.code });
-      }
-    );
+      if (!cancelled) setSaved({ uid, items: [], error: error.code ?? "unavailable" });
+    };
+    loadFirestore()
+      .then((loaded) => {
+        if (cancelled || !loaded) return;
+        const { db, sdk } = loaded;
+        const list = sdk.query(sdk.collection(db, "users", uid, "bookmarks"), sdk.orderBy("savedAt", "desc"));
+        unsubscribe = sdk.onSnapshot(
+          list,
+          (snap) => setSaved({ uid, items: snap.docs.map((d) => ({ ...d.data(), id: d.id, savedAt: undefined })), error: null }),
+          fail
+        );
+      })
+      .catch(fail);
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
   }, [user]);
 
   const current = user && saved.uid === user.uid ? saved : null;
@@ -81,55 +100,57 @@ export function AuthProvider({ children }) {
   const bookmarkIds = useMemo(() => new Set(bookmarks.map((b) => b.id)), [bookmarks]);
   const bookmarksStatus = !user ? "signed-out" : !current ? "loading" : current.error ? "unavailable" : "ready";
 
-  const requireAuth = () => {
-    const auth = getClientAuth();
-    if (!auth) throw Object.assign(new Error("Firebase is not configured. Add the NEXT_PUBLIC_FIREBASE_* values to .env.local."), {
-      code: "not-configured",
-    });
-    return auth;
-  };
-
   const signIn = async (email, password) => {
-    const { user: signedIn } = await signInWithEmailAndPassword(requireAuth(), email, password);
+    const { auth, sdk } = await requireAuth();
+    const { user: signedIn } = await sdk.signInWithEmailAndPassword(auth, email, password);
     return signedIn;
   };
 
   const signInWithGoogle = async () => {
-    const { user: signedIn } = await signInWithPopup(requireAuth(), new GoogleAuthProvider());
+    const { auth, sdk } = await requireAuth();
+    const { user: signedIn } = await sdk.signInWithPopup(auth, new sdk.GoogleAuthProvider());
     return signedIn;
   };
 
   const register = async ({ name, email, password, photoURL }) => {
-    const { user: created } = await createUserWithEmailAndPassword(requireAuth(), email, password);
-    await updateProfile(created, { displayName: name, photoURL: photoURL || null });
+    const { auth, sdk } = await requireAuth();
+    const { user: created } = await sdk.createUserWithEmailAndPassword(auth, email, password);
+    await sdk.updateProfile(created, { displayName: name, photoURL: photoURL || null });
     refreshUser(); // so the header shows the new name and photo right away
     return created;
   };
 
-  const resetPassword = (email) => sendPasswordResetEmail(requireAuth(), email);
-
-  const logOut = async () => {
-    const auth = getClientAuth();
-    if (auth) await signOut(auth);
+  const resetPassword = async (email) => {
+    const { auth, sdk } = await requireAuth();
+    return sdk.sendPasswordResetEmail(auth, email);
   };
 
-  const bookmarkRef = (id) => {
-    const db = getClientDb();
-    if (!user || !db) throw new Error("Not signed in");
-    return doc(db, "users", user.uid, "bookmarks", String(id));
+  const logOut = async () => {
+    const loaded = await loadAuth();
+    if (loaded) await loaded.sdk.signOut(loaded.auth);
+  };
+
+  const bookmarkRef = async (id) => {
+    const loaded = await loadFirestore();
+    if (!user || !loaded) throw new Error("Not signed in");
+    return { ref: loaded.sdk.doc(loaded.db, "users", user.uid, "bookmarks", String(id)), sdk: loaded.sdk };
   };
 
   /** Saves or un-saves a story. Resolves to true when it is now saved. */
   const toggleBookmark = async (article) => {
+    const { ref, sdk } = await bookmarkRef(article.id);
     if (bookmarkIds.has(article.id)) {
-      await deleteDoc(bookmarkRef(article.id));
+      await sdk.deleteDoc(ref);
       return false;
     }
-    await setDoc(bookmarkRef(article.id), bookmarkData(article));
+    await sdk.setDoc(ref, bookmarkData(article, sdk.serverTimestamp));
     return true;
   };
 
-  const removeBookmark = (id) => deleteDoc(bookmarkRef(id));
+  const removeBookmark = async (id) => {
+    const { ref, sdk } = await bookmarkRef(id);
+    await sdk.deleteDoc(ref);
+  };
 
   const value = {
     user,

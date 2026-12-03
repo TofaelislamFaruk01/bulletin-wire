@@ -8,7 +8,7 @@ import { localePath } from "@/lib/i18n";
 import { useLocale } from "@/components/i18n/LocaleProvider";
 
 export default function BookmarkButton({ article }) {
-  const { user, bookmarkIds, bookmarksEnabled, toggleBookmark } = useAuth();
+  const { user, loading, bookmarkIds, bookmarksEnabled, toggleBookmark } = useAuth();
   const { lang, t } = useLocale();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -33,7 +33,8 @@ export default function BookmarkButton({ article }) {
     }
   };
 
-  const disabled = busy || (user && !bookmarksEnabled);
+  // While sign-in is still loading we do not know yet whether to save or ask to sign in.
+  const disabled = busy || loading || (user && !bookmarksEnabled);
 
   return (
     <div className="flex items-center gap-2">

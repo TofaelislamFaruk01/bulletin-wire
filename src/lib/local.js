@@ -30,13 +30,21 @@ export function locationFromHeaders(headers) {
   };
 }
 
+// Throws on failure. The cached functions below must throw rather than return null: a thrown
+// error is not cached, while a null would be kept (for hours, for prayer times) and the panel
+// would stay empty long after the service is back.
 async function getJson(url) {
+  const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT) });
+  if (!res.ok) throw new Error(`${new URL(url).hostname}: HTTP ${res.status}`);
+  return res.json();
+}
+
+/** Runs a cached loader; on failure logs it and returns null, so the widget just hides. */
+async function failSoft(load) {
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT) });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return await res.json();
+    return await load();
   } catch (error) {
-    console.warn(`[local] ${new URL(url).hostname} failed: ${error.message}`);
+    console.warn(`[local] ${error.message}`);
     return null;
   }
 }
@@ -53,8 +61,10 @@ function describeWeather(code, isDay) {
   return { condition: "storm", icon: "storm" };
 }
 
-/** Current weather at a point (Open-Meteo). */
-export async function getWeather(lat, lon) {
+/** Current weather at a point (Open-Meteo), or null. */
+export const getWeather = (lat, lon) => failSoft(() => fetchWeather(lat, lon));
+
+async function fetchWeather(lat, lon) {
   "use cache";
   cacheLife("news");
   cacheTag("weather");
@@ -65,7 +75,7 @@ export async function getWeather(lat, lon) {
       "&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto"
   );
   const c = data?.current;
-  if (!c) return null;
+  if (!c) throw new Error("open-meteo: no current weather");
   return {
     temp: Math.round(c.temperature_2m),
     feelsLike: Math.round(c.apparent_temperature),
@@ -79,8 +89,10 @@ export async function getWeather(lat, lon) {
 // South Asia uses the Karachi method with Hanafi Asr; elsewhere AlAdhan picks the local authority.
 const SOUTH_ASIA = new Set(["BD", "IN", "PK", "AF", "NP", "LK"]);
 
-/** Today's prayer times at a point (AlAdhan). */
-export async function getPrayerTimes(lat, lon, country) {
+/** Today's prayer times at a point (AlAdhan), or null. */
+export const getPrayerTimes = (lat, lon, country) => failSoft(() => fetchPrayerTimes(lat, lon, country));
+
+async function fetchPrayerTimes(lat, lon, country) {
   "use cache";
   cacheLife("hours");
   cacheTag("prayer");
@@ -88,7 +100,7 @@ export async function getPrayerTimes(lat, lon, country) {
   const params = SOUTH_ASIA.has(country) ? "&method=1&school=1" : "";
   const data = await getJson(`https://api.aladhan.com/v1/timings?latitude=${lat}&longitude=${lon}${params}`);
   const t = data?.data?.timings;
-  if (!t) return null;
+  if (!t) throw new Error("aladhan: no timings");
   const hijri = data.data.date?.hijri;
   return {
     times: [
@@ -108,15 +120,17 @@ export async function getPrayerTimes(lat, lon, country) {
 // Names are in the dictionaries (local.currencies).
 const CURRENCIES = ["USD", "EUR", "GBP", "SAR", "AED", "INR"];
 
-/** Taka value of common currencies (ExchangeRate-API open access, updated daily). Same for everyone. */
-export async function getTakaRates() {
+/** Taka value of common currencies (ExchangeRate-API open access, updated daily), or null. Same for everyone. */
+export const getTakaRates = () => failSoft(fetchTakaRates);
+
+async function fetchTakaRates() {
   "use cache";
   cacheLife("hours");
   cacheTag("taka-rates");
 
   const data = await getJson("https://open.er-api.com/v6/latest/USD");
   const rates = data?.rates;
-  if (data?.result !== "success" || !rates?.BDT) return null;
+  if (data?.result !== "success" || !rates?.BDT) throw new Error("open.er-api.com: no BDT rate");
   return {
     rates: CURRENCIES.filter((code) => rates[code]).map((code) => ({ code, bdt: rates.BDT / rates[code] })),
     updated: data.time_last_update_utc ? new Date(data.time_last_update_utc).toISOString() : null,
