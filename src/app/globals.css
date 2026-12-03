@@ -125,6 +125,13 @@ html[lang="bn"] body [lang="en"] {
 [lang="bn"] .font-serif {
   line-height: 1.4;
 }
+/* A headline that is itself the other-language island keeps its serif face. */
+body [lang="bn"].font-serif {
+  font-family: var(--font-bn-serif), var(--latin-serif), serif;
+}
+html[lang="bn"] body [lang="en"].font-serif {
+  font-family: var(--latin-serif), Georgia, serif;
+}
 /*
  * A few Bangla words on English pages (the "বাংলা" switch, ৳) use the device's own Bangla
  * font, so English pages never download the Bangla web font (about 130 KB) for them.

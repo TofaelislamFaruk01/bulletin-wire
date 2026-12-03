@@ -58,6 +58,11 @@ export default async function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/history" className={link}>
+                  {t.nav.history}
+                </Link>
+              </li>
+              <li>
                 <Link href="/" locale={t.lang === "bn" ? "en" : "bn"} lang={t.lang === "bn" ? "en" : "bn"} className={`${link} font-bn-system`}>
                   {t.nav.otherEdition}
                 </Link>

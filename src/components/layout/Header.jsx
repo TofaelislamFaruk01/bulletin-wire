@@ -4,6 +4,7 @@ import { getDictionary } from "@/lib/i18n/server";
 import { Search } from "lucide-react";
 import DateLine from "./DateLine";
 import MobileMenu from "./MobileMenu";
+import StickyBrand from "./StickyBrand";
 import NavLinks, { NavLinkList } from "./NavLinks";
 import UserMenu from "./UserMenu";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -35,7 +36,7 @@ export default async function Header() {
       </div>
 
       {/* Masthead */}
-      <div className="mx-auto max-w-7xl px-4 py-5 text-center sm:px-6 sm:py-7">
+      <div id="masthead" className="mx-auto max-w-7xl px-4 py-5 text-center sm:px-6 sm:py-7">
         <Link href="/" className="inline-block">
           <span className="font-masthead text-[2.6rem] leading-none sm:text-6xl lg:text-7xl">{t.site.name}</span>
         </Link>
@@ -46,6 +47,7 @@ export default async function Header() {
       <header className="sticky top-0 z-40 border-y-2 border-ink bg-paper/90 backdrop-blur-md supports-[backdrop-filter]:bg-paper/80">
         <nav className="mx-auto flex max-w-7xl items-center gap-2 px-2 sm:px-4" aria-label={t.nav.sections}>
           <MobileMenu />
+          <StickyBrand />
           <div className="min-w-0 flex-1">
             <Suspense fallback={<NavLinkList />}>
               <NavLinks />

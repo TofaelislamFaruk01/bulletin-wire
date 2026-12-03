@@ -30,6 +30,7 @@ const bn = {
     search: "খুঁজুন",
     searchPlaceholder: "খবর খুঁজুন",
     saved: "সংরক্ষিত খবর",
+    history: "সম্প্রতি পড়েছেন",
     about: "আমাদের কথা",
     menu: "মেনু",
     openMenu: "মেনু খুলুন",
@@ -169,6 +170,16 @@ const bn = {
     original: "মূল খবর",
     remove: "সরিয়ে দিন",
     removing: "সরানো হচ্ছে…",
+  },
+
+  history: {
+    title: "সম্প্রতি পড়েছেন",
+    subtitle: "সম্প্রতি যে খবরগুলো খুলেছেন, নতুনগুলো আগে।",
+    privacy: "তালিকাটা শুধু এই ব্রাউজারে থাকে, কোথাও পাঠানো হয় না।",
+    read: "পড়েছেন",
+    clear: "তালিকা মুছুন",
+    emptyTitle: "এখনো কিছু নেই",
+    emptyMessage: "যে খবরগুলো খুলবেন সেগুলো এখানে থাকবে, পরে সহজে খুঁজে পাবেন।",
   },
 
   // Bangla calendar date in the header: "18 Agrahayan 1433".

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "@/components/i18n/Link";
 import { useRouter } from "next/navigation";
-import { Bookmark, LogOut } from "lucide-react";
+import { Bookmark, LogOut, History } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useLocale } from "@/components/i18n/LocaleProvider";
 
@@ -93,6 +93,14 @@ export default function UserMenu() {
             className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-paper"
           >
             <Bookmark className="size-4" /> {t.nav.saved}
+          </Link>
+          <Link
+            href="/history"
+            role="menuitem"
+            onClick={() => setOpen(false)}
+            className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-paper"
+          >
+            <History className="size-4" /> {t.nav.history}
           </Link>
           <button
             type="button"

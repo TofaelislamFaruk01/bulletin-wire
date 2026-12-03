@@ -11,6 +11,7 @@ import { SectionHeading, StoryCard, StoryLine } from "@/components/news/ArticleC
 import ShareButtons from "@/components/news/ShareButtons";
 import BookmarkButton from "@/components/news/BookmarkButton";
 import ReadingProgress from "@/components/news/ReadingProgress";
+import RecordRead from "@/components/news/RecordRead";
 import TextSizeControl from "@/components/news/TextSizeControl";
 
 // Prerender today's top stories in each language; any other story is rendered on its first visit, then cached.
@@ -124,6 +125,7 @@ export default async function ArticlePage({ params }) {
             <div className="flex flex-wrap items-center gap-2 sm:gap-3">
               <TextSizeControl />
               <BookmarkButton article={article} />
+              <RecordRead article={article} />
               <ShareButtons title={article.title} />
             </div>
           </div>

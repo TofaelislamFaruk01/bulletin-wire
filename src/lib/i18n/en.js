@@ -31,6 +31,7 @@ const en = {
     search: "Search",
     searchPlaceholder: "Search news",
     saved: "Saved stories",
+    history: "Recently read",
     about: "About us",
     menu: "Menu",
     openMenu: "Open menu",
@@ -170,6 +171,16 @@ const en = {
     original: "Original story",
     remove: "Remove",
     removing: "Removing…",
+  },
+
+  history: {
+    title: "Recently read",
+    subtitle: "Stories you opened lately, newest first.",
+    privacy: "Kept only in this browser. Nothing is sent anywhere.",
+    read: "Read",
+    clear: "Clear list",
+    emptyTitle: "Nothing here yet",
+    emptyMessage: "Stories you open will show up here, so you can find them again.",
   },
 
   // Bangla calendar date in the header: "18 Agrahayan 1433".

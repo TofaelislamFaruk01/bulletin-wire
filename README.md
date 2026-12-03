@@ -13,6 +13,7 @@ A modern news portal for Bangladesh and the world. It is the Next.js rebuild of 
 - **Saved stories**: kept in Firestore and read and written from the browser. Firebase checks the reader's sign-in token (a JWT) on every request, and `firestore.rules` lets each reader reach only their own saved stories.
 - **Full Bangla site** at `/bn` (English stays at `/`; the old `/bangla` link redirects to `/bn`). Menus, forms, dates, digits, prayer names and weather are all in Bangla. The news comes straight from Bangla publishers (Prothom Alo, BBC Bangla, Jago News, Dhaka Post), with no machine translation, and each story's URL decides its section. Trending topics are counted from Bangla headlines.
 - **Local weather and prayer times** for the visitor's city, from their IP address (Vercel adds the city and coordinates to each request; the IP never leaves Vercel). Without those headers, as in local development, it shows Dhaka. Taka exchange rates are the same for everyone.
+- **Recently read**: the last 30 stories a reader opened, kept only in their browser (no account needed).
 - **Bangla calendar date** (বঙ্গাব্দ, Bangla Academy's revised calendar) next to the date in the header.
 - **Installable as an app** (PWA) on phones and computers. Each edition is its own app, so the Bangla one opens in Bangla. With no connection, readers get an offline page; news pages are never stored, so old headlines are never shown as current.
 - Dark mode, a mobile-first layout, skeleton loading states, `sitemap.xml` and `robots.txt`.

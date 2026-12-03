@@ -97,6 +97,9 @@ export default function MobileMenu() {
                 <Link href="/bookmarks" onClick={close}>
                   {t.nav.saved}
                 </Link>
+                <Link href="/history" onClick={close}>
+                  {t.nav.history}
+                </Link>
                 <Link href="/about" onClick={close}>
                   {t.nav.about}
                 </Link>
