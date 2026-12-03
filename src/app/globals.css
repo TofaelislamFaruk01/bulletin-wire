@@ -126,3 +126,31 @@ html[lang="bn"] body [lang="en"] {
   line-height: 1.4;
 }
 
+
+/*
+ * Browsers paint autofilled fields light blue, which clashes with the paper colours.
+ * An inset shadow is the only way to cover it; the long transition stops the flash.
+ */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--ink);
+  -webkit-box-shadow: 0 0 0 1000px var(--surface) inset;
+  caret-color: var(--ink);
+  transition: background-color 100000s;
+}
+
+/* Letter-spacing suits small English capitals but pulls Bangla words apart ("অ থ বা"). */
+:lang(bn).tracking-wide,
+:lang(bn).tracking-wider,
+:lang(bn).tracking-widest,
+:lang(bn) .tracking-wide,
+:lang(bn) .tracking-wider,
+:lang(bn) .tracking-widest {
+  letter-spacing: normal;
+}
+:lang(bn) [lang="en"].tracking-wide,
+:lang(bn) [lang="en"].tracking-wider,
+:lang(bn) [lang="en"].tracking-widest {
+  letter-spacing: revert-layer;
+}
