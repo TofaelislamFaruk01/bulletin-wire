@@ -50,10 +50,10 @@ export default function LocalPanels({ children }) {
 
       <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-12 lg:gap-6">
         {loading ? (
-          <ColumnSkeleton className="lg:col-span-3" lines={4} />
+          <ColumnSkeleton className="lg:col-span-4" lines={4} />
         ) : (
           weather && (
-            <div className={`${column} lg:col-span-3`}>
+            <div className={`${column} lg:col-span-4`}>
               <h3 className={columnTitle}>
                 <span className="size-2 rounded-full bg-accent" /> {t.local.weather}
               </h3>
@@ -81,10 +81,10 @@ export default function LocalPanels({ children }) {
         )}
 
         {loading ? (
-          <ColumnSkeleton className="lg:col-span-5" />
+          <ColumnSkeleton className="lg:col-span-4" />
         ) : (
           prayer && (
-            <div className={`${column} lg:col-span-5`}>
+            <div className={`${column} lg:col-span-4`}>
               <div className="flex items-baseline justify-between gap-2">
                 <h3 className={columnTitle}>
                   <span className="size-2 rounded-full bg-accent" /> {t.local.prayerTimes}

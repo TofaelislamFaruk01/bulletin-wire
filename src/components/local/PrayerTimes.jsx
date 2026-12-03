@@ -20,7 +20,7 @@ const toMinutes = (hhmm) => {
 };
 
 /**
- * Today's prayer times in two columns of rows; the next one turns red once the
+ * Today's prayer times, one row each from Fajr to Isha; the next one turns red once the
  * browser knows the time. Bangla times leave out "সকাল/বিকেল": the prayer name says it.
  */
 export default function PrayerTimes({ times, timeZone = "Asia/Dhaka" }) {
@@ -34,7 +34,7 @@ export default function PrayerTimes({ times, timeZone = "Asia/Dhaka" }) {
   }
 
   return (
-    <ul className="grid border-t border-rule text-sm sm:grid-flow-col sm:grid-cols-2 sm:grid-rows-3 sm:gap-x-6">
+    <ul className="border-t border-rule text-sm">
       {times.map((p) => {
         const active = p.name === next;
         return (

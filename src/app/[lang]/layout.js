@@ -1,4 +1,4 @@
-import { Hind_Siliguri, Inter, Noto_Serif_Bengali, Source_Serif_4, UnifrakturMaguntia } from "next/font/google";
+import { Inter, Noto_Sans_Bengali, Noto_Serif_Bengali, Source_Serif_4, UnifrakturMaguntia } from "next/font/google";
 import { notFound } from "next/navigation";
 import "../globals.css";
 import { AuthProvider } from "@/components/auth/AuthProvider";
@@ -15,7 +15,8 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const serif = Source_Serif_4({ subsets: ["latin"], variable: "--font-serif-display", style: ["normal", "italic"] });
 const masthead = UnifrakturMaguntia({ subsets: ["latin"], weight: "400", variable: "--font-unifraktur" });
 // Bangla type: used by the whole Bangla site, and by Bangla text anywhere else.
-const banglaSans = Hind_Siliguri({ subsets: ["bengali"], weight: ["400", "500", "600"], variable: "--font-bn-sans", preload: false });
+// Noto Sans Bengali: clear digits (Hind Siliguri draws "১" as a small hook that reads oddly).
+const banglaSans = Noto_Sans_Bengali({ subsets: ["bengali"], weight: ["400", "500", "600"], variable: "--font-bn-sans", preload: false });
 const banglaSerif = Noto_Serif_Bengali({ subsets: ["bengali"], weight: ["600", "700"], variable: "--font-bn-serif", preload: false });
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
