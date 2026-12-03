@@ -2,6 +2,7 @@ import { getTakaRates } from "@/lib/local";
 import { formatNumber } from "@/lib/i18n";
 import { getDictionary } from "@/lib/i18n/server";
 import LocalPanels from "./LocalPanels";
+import { column, columnTitle } from "./styles";
 
 /**
  * Weather and prayer times for the visitor's area (loaded in the browser),
@@ -13,21 +14,23 @@ export default async function LocalToday() {
   return (
     <LocalPanels>
       {rates && (
-        <div className="rounded-2xl border border-rule bg-surface p-5 md:col-span-2 lg:col-span-1">
-          <h3 className="mb-4 text-xs font-bold uppercase tracking-widest text-faint">{t.local.rates}</h3>
-          <table className="w-full text-sm">
+        <div className={`${column} md:col-span-2 lg:col-span-4`}>
+          <h3 className={columnTitle}>
+            <span className="size-2 rounded-full bg-accent" /> {t.local.rates}
+          </h3>
+          <table className="w-full border-y border-rule text-sm">
             <caption className="sr-only">{t.local.ratesCaption}</caption>
             <tbody className="divide-y divide-rule">
               {rates.rates.map((r) => (
                 <tr key={r.code}>
-                  <th scope="row" className="py-1.5 text-left font-normal">
+                  <th scope="row" className="py-2 text-left font-normal">
                     <span lang="en" className="font-semibold">
                       {r.code}
                     </span>{" "}
-                    <span className="text-faint">{t.local.currencies[r.code]}</span>
+                    <span className="text-muted">{t.local.currencies[r.code]}</span>
                   </th>
-                  <td className="py-1.5 text-right font-semibold tabular-nums">
-                    <span lang="bn" className="mr-1 text-faint">
+                  <td className="py-2 text-right font-semibold tabular-nums">
+                    <span lang="bn" className="mr-1 font-normal text-faint">
                       ৳
                     </span>
                     {formatNumber(r.bdt, t.lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}

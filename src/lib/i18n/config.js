@@ -65,12 +65,16 @@ function banglaDayPart(hour) {
   return "রাত";
 }
 
-/** "17:05" → "5:05 PM" in English, "বিকেল ৫:০৫" in Bangla. */
-export function formatClock(hhmm, lang = "en") {
+/**
+ * "17:05" → "5:05 PM" in English, "বিকেল ৫:০৫" in Bangla.
+ * `dayPart: false` drops "বিকেল" where the context already says it (prayer names).
+ */
+export function formatClock(hhmm, lang = "en", { dayPart = true } = {}) {
   const [h, m] = String(hhmm).split(":").map(Number);
   const hour12 = ((h + 11) % 12) + 1;
   if (lang === "bn") {
-    return `${banglaDayPart(h)} ${formatNumber(hour12, "bn")}:${formatNumber(m, "bn", { minimumIntegerDigits: 2 })}`;
+    const clock = `${formatNumber(hour12, "bn")}:${formatNumber(m, "bn", { minimumIntegerDigits: 2 })}`;
+    return dayPart ? `${banglaDayPart(h)} ${clock}` : clock;
   }
   return `${hour12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 }

@@ -19,7 +19,10 @@ const toMinutes = (hhmm) => {
   return h * 60 + m;
 };
 
-/** Today's prayer times; the next one is highlighted once the browser knows the time. */
+/**
+ * Today's prayer times in two columns of rows; the next one turns red once the
+ * browser knows the time. Bangla times leave out "সকাল/বিকেল": the prayer name says it.
+ */
 export default function PrayerTimes({ times, timeZone = "Asia/Dhaka" }) {
   const now = useNow();
   const { lang, t } = useLocale();
@@ -31,21 +34,21 @@ export default function PrayerTimes({ times, timeZone = "Asia/Dhaka" }) {
   }
 
   return (
-    <ul className="grid grid-cols-3 gap-2">
+    <ul className="grid border-t border-rule text-sm sm:grid-flow-col sm:grid-cols-2 sm:grid-rows-3 sm:gap-x-6">
       {times.map((p) => {
         const active = p.name === next;
         return (
-          <li
-            key={p.name}
-            className={`rounded-lg border px-2 py-2 text-center transition ${
-              active ? "border-accent bg-accent-soft" : "border-rule"
-            }`}
-          >
-            <p className={`text-[11px] font-semibold uppercase tracking-wider ${active ? "text-accent" : "text-faint"}`}>
+          <li key={p.name} className={`flex items-baseline justify-between gap-3 border-b border-rule py-2 ${active ? "text-accent" : ""}`}>
+            <span className={`flex items-center gap-2 ${active ? "font-semibold" : "text-muted"}`}>
               {t.local.prayers[p.name] ?? p.name}
-              {active && <span className="sr-only"> {t.local.next}</span>}
-            </p>
-            <p className="mt-0.5 text-sm font-semibold tabular-nums">{formatClock(p.time, lang)}</p>
+              {active && (
+                <>
+                  <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
+                  <span className="sr-only">{t.local.next}</span>
+                </>
+              )}
+            </span>
+            <span className="font-semibold tabular-nums">{formatClock(p.time, lang, { dayPart: false })}</span>
           </li>
         );
       })}

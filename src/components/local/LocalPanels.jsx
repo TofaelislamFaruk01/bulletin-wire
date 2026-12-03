@@ -1,39 +1,22 @@
 "use client";
 
-import { Droplets, MapPin } from "lucide-react";
+import { MapPin } from "lucide-react";
 import { useLocalInfo } from "@/lib/use-local";
 import WeatherIcon from "./WeatherIcon";
 import PrayerTimes from "./PrayerTimes";
 import { fmt, formatNumber } from "@/lib/i18n";
 import { useLocale } from "@/components/i18n/LocaleProvider";
+import { column, columnTitle, rows } from "./styles";
 
-const card = "rounded-2xl border border-rule bg-surface p-5";
-const title = "mb-4 text-xs font-bold uppercase tracking-widest text-faint";
 const pulse = "animate-pulse rounded bg-rule";
 
-function WeatherSkeleton() {
+function ColumnSkeleton({ className, lines = 6 }) {
   return (
-    <div className={card} aria-hidden="true">
-      <div className={`${pulse} mb-5 h-3 w-20`} />
-      <div className="flex items-center gap-4">
-        <div className={`${pulse} size-14 rounded-full`} />
-        <div className="space-y-2">
-          <div className={`${pulse} h-10 w-20`} />
-          <div className={`${pulse} h-3 w-16`} />
-        </div>
-      </div>
-      <div className={`${pulse} mt-6 h-10 w-full`} />
-    </div>
-  );
-}
-
-function PrayerSkeleton() {
-  return (
-    <div className={card} aria-hidden="true">
-      <div className={`${pulse} mb-5 h-3 w-28`} />
-      <div className="grid grid-cols-3 gap-2">
-        {Array.from({ length: 6 }, (_, i) => (
-          <div key={i} className={`${pulse} h-14 rounded-lg`} />
+    <div className={`${column} ${className}`} aria-hidden="true">
+      <div className={`${pulse} mb-5 h-3 w-24`} />
+      <div className="space-y-3">
+        {Array.from({ length: lines }, (_, i) => (
+          <div key={i} className={`${pulse} h-5 w-full`} />
         ))}
       </div>
     </div>
@@ -42,7 +25,7 @@ function PrayerSkeleton() {
 
 /**
  * "<City> today": weather and prayer times for the visitor's location, which loads after
- * the page (so the page itself stays cached and fast). `children` is the taka-rates card.
+ * the page (so the page itself stays cached and fast). `children` is the taka-rates column.
  */
 export default function LocalPanels({ children }) {
   const { status, data } = useLocalInfo();
@@ -56,7 +39,7 @@ export default function LocalPanels({ children }) {
 
   return (
     <section aria-label={t.local.today} aria-busy={loading || undefined}>
-      <h2 className="mb-5 flex flex-wrap items-baseline gap-x-3 border-t-2 border-ink pt-3 font-serif text-2xl font-bold tracking-tight">
+      <h2 className="mb-6 flex flex-wrap items-baseline gap-x-3 border-t-2 border-ink pt-3 font-serif text-2xl font-bold tracking-tight">
         {loading ? <span className={`${pulse} inline-block h-7 w-40`} /> : city ? fmt(t.local.cityToday, { city }) : t.local.today}
         {data?.location?.detected && (
           <span className="inline-flex items-center gap-1 font-sans text-xs font-normal text-faint">
@@ -65,52 +48,49 @@ export default function LocalPanels({ children }) {
         )}
       </h2>
 
-      <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-[1fr_1.3fr_1fr]">
+      <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-12 lg:gap-6">
         {loading ? (
-          <WeatherSkeleton />
+          <ColumnSkeleton className="lg:col-span-3" lines={4} />
         ) : (
           weather && (
-            <div className={card}>
-              <h3 className={title}>{t.local.weather}</h3>
+            <div className={`${column} lg:col-span-3`}>
+              <h3 className={columnTitle}>
+                <span className="size-2 rounded-full bg-accent" /> {t.local.weather}
+              </h3>
               <div className="flex items-center gap-4">
-                <WeatherIcon name={weather.icon} className="size-14 text-accent" strokeWidth={1.5} />
+                <WeatherIcon name={weather.icon} className="size-12 text-accent" strokeWidth={1.5} />
                 <div>
                   <p className="font-serif text-5xl font-bold leading-none tabular-nums">{n(weather.temp)}°</p>
                   <p className="mt-1 text-sm text-muted">{t.local.conditions[weather.condition]}</p>
                 </div>
               </div>
-              <dl className="mt-5 grid grid-cols-3 gap-2 border-t border-rule pt-4 text-center text-xs">
-                <div>
-                  <dt className="text-faint">{t.local.highLow}</dt>
-                  <dd className="mt-0.5 font-semibold tabular-nums">
-                    {n(weather.high)}° / {n(weather.low)}°
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-faint">{t.local.feelsLike}</dt>
-                  <dd className="mt-0.5 font-semibold tabular-nums">{n(weather.feelsLike)}°</dd>
-                </div>
-                <div>
-                  <dt className="text-faint">{t.local.humidity}</dt>
-                  <dd className="mt-0.5 inline-flex items-center gap-1 font-semibold tabular-nums">
-                    <Droplets className="size-3" aria-hidden="true" />
-                    {n(weather.humidity)}%
-                  </dd>
-                </div>
+              <dl className={`${rows} mt-5`}>
+                {[
+                  [t.local.highLow, `${n(weather.high)}° / ${n(weather.low)}°`],
+                  [t.local.feelsLike, `${n(weather.feelsLike)}°`],
+                  [t.local.humidity, `${n(weather.humidity)}%`],
+                ].map(([label, value]) => (
+                  <div key={label} className="flex items-baseline justify-between gap-3 py-2">
+                    <dt className="text-muted">{label}</dt>
+                    <dd className="font-semibold tabular-nums">{value}</dd>
+                  </div>
+                ))}
               </dl>
             </div>
           )
         )}
 
         {loading ? (
-          <PrayerSkeleton />
+          <ColumnSkeleton className="lg:col-span-5" />
         ) : (
           prayer && (
-            <div className={card}>
-              <div className="mb-4 flex items-baseline justify-between gap-2">
-                <h3 className={`${title} mb-0`}>{t.local.prayerTimes}</h3>
+            <div className={`${column} lg:col-span-5`}>
+              <div className="flex items-baseline justify-between gap-2">
+                <h3 className={columnTitle}>
+                  <span className="size-2 rounded-full bg-accent" /> {t.local.prayerTimes}
+                </h3>
                 {prayer.hijri && (
-                  <p className="text-xs text-faint">
+                  <p className="mb-4 text-xs text-faint">
                     {fmt(t.local.hijri, {
                       day: n(prayer.hijri.day),
                       month: t.local.hijriMonths[prayer.hijri.month - 1],
