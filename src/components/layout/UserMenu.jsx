@@ -15,8 +15,14 @@ function Avatar({ user, size = "size-8" }) {
       <img src={user.photoURL} alt="" referrerPolicy="no-referrer" className={`${size} rounded-full object-cover`} />
     );
   }
+  // A Latin initial gets the Latin face on both sites; otherwise the Bangla site would draw it
+  // with the Bangla font's Latin letters and it would look different from the English site.
+  const latin = /^[A-Za-z0-9]$/.test(initial);
   return (
-    <span className={`${size} inline-flex items-center justify-center rounded-full bg-accent text-sm font-bold text-accent-ink`}>
+    <span
+      lang={latin ? "en" : undefined}
+      className={`${size} inline-flex items-center justify-center rounded-full bg-accent text-sm font-bold text-accent-ink`}
+    >
       {initial}
     </span>
   );
