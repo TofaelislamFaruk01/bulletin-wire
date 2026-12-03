@@ -1,19 +1,26 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/i18n/Link";
 import { usePathname } from "next/navigation";
 import { CATEGORIES } from "@/lib/categories";
+import { switchLocalePath } from "@/lib/i18n";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 
-const LINKS = [{ href: "/", label: "Home" }, ...CATEGORIES.map((c) => ({ href: `/category/${c.slug}`, label: c.name }))];
-
+// Compared without the "/bn" prefix, so both languages highlight the same way.
 function isActive(pathname, href) {
-  return href === "/" ? pathname === "/" : pathname?.startsWith(href);
+  const path = pathname ? switchLocalePath(pathname, "en") : null;
+  return href === "/" ? path === "/" : path?.startsWith(href);
 }
 
 export function NavLinkList({ pathname = null }) {
+  const { t } = useLocale();
+  const links = [
+    { href: "/", label: t.nav.home },
+    ...CATEGORIES.map((c) => ({ href: `/category/${c.slug}`, label: t.categories[c.slug].name })),
+  ];
   return (
     <ul className="no-scrollbar flex items-center gap-1 overflow-x-auto">
-      {LINKS.map(({ href, label }) => {
+      {links.map(({ href, label }) => {
         const active = isActive(pathname, href);
         return (
           <li key={href} className="shrink-0">

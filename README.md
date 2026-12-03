@@ -11,6 +11,7 @@ A modern news portal for Bangladesh and the world. It is the Next.js rebuild of 
 - **Search** across every feed.
 - **Accounts**: email/password and Google sign-in, password reset, and profile name and photo.
 - **Saved stories**: kept in Firestore. The API checks the Firebase ID token (a JWT) on every request, and the Saved page checks an httpOnly session cookie on the server.
+- **Full Bangla site** at `/bn` (English stays at `/`; the old `/bangla` link redirects to `/bn`). Menus, forms, dates, digits, prayer names and weather are all in Bangla. The news comes straight from Bangla publishers (Prothom Alo, BBC Bangla, Jago News, Dhaka Post), with no machine translation, and each story's URL decides its section. Trending topics are counted from Bangla headlines.
 - **Local weather and prayer times** for the visitor's city, from their IP address (Vercel adds the city and coordinates to each request; the IP never leaves Vercel). Without those headers, as in local development, it shows Dhaka. Taka exchange rates are the same for everyone.
 - Dark mode, a mobile-first layout, skeleton loading states, `sitemap.xml` and `robots.txt`.
 
@@ -62,18 +63,22 @@ To send visitors from the old Firebase Hosting URL to the new site, add a redire
 
 ```
 src/
-  app/                 routes: front page, category/[slug], news/[slug], search, bookmarks, login, register, about
+  proxy.js             language routing: "/" is English, "/bn" is Bangla
+  app/[lang]/          routes: front page, category/[slug], news/[slug], search, bookmarks, login, register, about
     api/auth/session   swaps a Firebase ID token for an httpOnly session cookie
     api/bookmarks      saved stories (requires Authorization: Bearer <ID token>)
   components/          layout (header, ticker, footer), news cards, auth forms
   lib/
-    categories.js      sections and the RSS feeds behind each one
+    categories.js      sections and the RSS feeds behind each one (English and Bangla)
+    i18n/              en.js and bn.js dictionaries, URL and number helpers
     news.js            fetching, parsing and caching news
     auth-server.js     server-side JWT and session-cookie checks
     firebase/          client and admin SDK setup
 ```
 
 To add a section or a news source, edit `src/lib/categories.js`.
+
+All interface text is in `src/lib/i18n/en.js` and `src/lib/i18n/bn.js` (same keys in both). To change a Bangla word, edit `bn.js`. `src/proxy.js` maps the plain English URLs to the `[lang]` routes.
 
 ## About the news content
 

@@ -1,25 +1,31 @@
 "use client";
 
-import Link from "next/link";
+import NextLink from "next/link";
 import { usePathname } from "next/navigation";
+import { switchLocalePath } from "@/lib/i18n";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 
-export function LanguageToggleLinks({ bangla = false }) {
+/** EN | বাংলা. With a `pathname`, each link goes to the same page in that language. */
+export function LanguageToggleLinks({ pathname = null }) {
+  const { lang, t } = useLocale();
   const item = "rounded-full px-2.5 py-1 transition";
   const on = "bg-ink text-paper";
   const off = "text-muted hover:text-ink";
+  const to = (target) => (pathname ? switchLocalePath(pathname, target) : target === "bn" ? "/bn" : "/");
+
   return (
-    <nav aria-label="Edition" className="flex items-center rounded-full border border-rule p-0.5 text-xs font-semibold">
-      <Link href="/" className={`${item} ${bangla ? off : on}`} aria-current={bangla ? undefined : "page"}>
+    <nav aria-label={t.nav.edition} className="flex items-center rounded-full border border-rule p-0.5 text-xs font-semibold">
+      <NextLink href={to("en")} lang="en" hrefLang="en" className={`${item} ${lang === "en" ? on : off}`} aria-current={lang === "en" ? "page" : undefined}>
         EN
-      </Link>
-      <Link href="/bangla" lang="bn" className={`${item} ${bangla ? on : off}`} aria-current={bangla ? "page" : undefined}>
+      </NextLink>
+      <NextLink href={to("bn")} lang="bn" hrefLang="bn" className={`${item} ${lang === "bn" ? on : off}`} aria-current={lang === "bn" ? "page" : undefined}>
         বাংলা
-      </Link>
+      </NextLink>
     </nav>
   );
 }
 
-/** English / Bangla edition switch. */
+/** English / Bangla switch that keeps the reader on the same page. */
 export default function LanguageToggle() {
-  return <LanguageToggleLinks bangla={usePathname()?.startsWith("/bangla")} />;
+  return <LanguageToggleLinks pathname={usePathname()} />;
 }

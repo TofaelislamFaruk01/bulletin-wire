@@ -1,12 +1,13 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { XMLParser } from "fast-xml-parser";
-import { BANGLA_EDITION, CATEGORIES, TOP_STORIES, getCategory } from "./categories";
+import { BANGLA_NEWSDATA, BANGLA_SOURCES, CATEGORIES, TOP_STORIES, banglaSectionFromUrl, getCategory } from "./categories";
 import { hashString, idFromSlug, slugify, stripHtml, truncateWords } from "./utils";
 
 /**
  * Article shape used everywhere in the app:
- * { id, slug, title, summary, image, link, source, author, category, publishedAt }
+ * { id, slug, lang, title, summary, image, link, source, author, category, publishedAt }
+ * `lang` is the story's language ("en" or "bn"); `category` is a section slug or "top".
  *
  * News comes from public RSS feeds, plus NewsData.io when NEWSDATA_API_KEY is set.
  * We only keep the headline, a short summary and the image, and always link to the
@@ -57,9 +58,8 @@ function pickImage(item, html) {
   return html.match(/<img[^>]+src=["']([^"']+)["']/i)?.[1] ?? null;
 }
 
-function makeArticle({ title, summary, image, link, source, author, category, publishedAt }) {
+function makeArticle({ title, summary, image, link, source, author, category, publishedAt, lang }) {
   const id = hashString(link);
-  const lang = getCategory(category)?.lang ?? "en";
   return {
     id,
     // Bangla titles have no Latin letters to put in the URL.
@@ -76,7 +76,10 @@ function makeArticle({ title, summary, image, link, source, author, category, pu
   };
 }
 
-function parseRss(body, source, category) {
+// Bangla publishers have one feed each; the story's URL says which section it belongs to.
+const categoryFor = (lang, category, link) => (lang === "bn" ? (banglaSectionFromUrl(link) ?? "top") : category);
+
+function parseRss(body, source, category, lang) {
   const items = xml.parse(body)?.rss?.channel?.item ?? [];
   return items
     .map((item) => {
@@ -95,21 +98,22 @@ function parseRss(body, source, category) {
         link,
         source: source.name,
         author: text(item["dc:creator"]) || text(item["atom:author"]?.["atom:name"]),
-        category,
+        category: categoryFor(lang, category, link),
+        lang,
         publishedAt: toIso(text(item.pubDate) || text(item["dc:date"])),
       });
     })
     .filter(Boolean);
 }
 
-async function fetchFeed(source, category) {
+async function fetchFeed(source, category, lang = "en") {
   try {
     const res = await fetch(source.url, {
       headers: { "User-Agent": USER_AGENT, Accept: "application/rss+xml, application/xml, text/xml" },
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return parseRss(await res.text(), source, category);
+    return parseRss(await res.text(), source, category, lang);
   } catch (error) {
     console.warn(`[news] ${source.name} feed failed (${source.url}): ${error.message}`);
     return [];
@@ -121,7 +125,7 @@ function newsDataDate(value) {
   return value ? toIso(value.replace(" ", "T") + "Z") : null;
 }
 
-async function fetchNewsData(query, category) {
+async function fetchNewsData(query, category, lang = "en") {
   const key = process.env.NEWSDATA_API_KEY;
   if (!key) return [];
   try {
@@ -140,7 +144,8 @@ async function fetchNewsData(query, category) {
           link: r.link,
           source: r.source_name || r.source_id || "NewsData",
           author: Array.isArray(r.creator) ? r.creator[0] : null,
-          category,
+          category: categoryFor(lang, category, r.link),
+          lang,
           publishedAt: newsDataDate(r.pubDate),
         })
       );
@@ -165,11 +170,32 @@ function dedupeAndSort(articles) {
   return unique.sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""));
 }
 
-/** Latest stories for one section ("top" for the front page). Cached for 10 minutes. */
-export async function getCategoryNews(slug) {
+/** Every Bangla story, each tagged with its section. Cached for 10 minutes. */
+async function getBanglaNews() {
   "use cache";
   cacheLife("news");
-  cacheTag("news", `news-${slug}`);
+  cacheTag("news", "news-bn");
+
+  const results = await Promise.all([
+    ...BANGLA_SOURCES.map((source) => fetchFeed(source, "top", "bn")),
+    fetchNewsData(BANGLA_NEWSDATA, "top", "bn"),
+  ]);
+  return dedupeAndSort(results.flat()).slice(0, 250);
+}
+
+/**
+ * Latest stories for one section ("top" for the front page), in English or Bangla.
+ * Cached for 10 minutes.
+ */
+export async function getCategoryNews(slug, lang = "en") {
+  "use cache";
+  cacheLife("news");
+  cacheTag("news", `news-${lang}-${slug}`);
+
+  if (lang === "bn") {
+    const all = await getBanglaNews();
+    return (slug === "top" ? all : all.filter((a) => a.category === slug)).slice(0, MAX_PER_CATEGORY);
+  }
 
   const category = getCategory(slug);
   if (!category) return [];
@@ -181,7 +207,7 @@ export async function getCategoryNews(slug) {
   return dedupeAndSort(results.flat()).slice(0, MAX_PER_CATEGORY);
 }
 
-/** Every story we currently know about. Section stories win over front-page copies. */
+/** Every story we currently know about, in both languages. Section stories win over front-page copies. */
 export async function getAllNews() {
   "use cache";
   cacheLife("news");
@@ -190,7 +216,7 @@ export async function getAllNews() {
   const lists = await Promise.all([
     ...CATEGORIES.map((c) => getCategoryNews(c.slug)),
     getCategoryNews(TOP_STORIES.slug),
-    getCategoryNews(BANGLA_EDITION.slug),
+    getBanglaNews(),
   ]);
   return dedupeAndSort(lists.flat());
 }
@@ -208,39 +234,105 @@ const NOT_TOPICS = new Set(
   ).split(" ")
 );
 
+// A "topic" is one or two consecutive capitalised words, e.g. "Dhaka" or "Donald Trump".
+function englishTopics(title) {
+  const words = title.replace(/[‘’“”"'?!:,;.()\[\]]/g, " ").split(/\s+/).filter(Boolean);
+  const found = new Set();
+  for (let i = 0; i < words.length; i++) {
+    const word = words[i];
+    if (!/^[A-Z][a-zA-Z-]{2,}$/.test(word) || NOT_TOPICS.has(word.toLowerCase())) continue;
+    const nextWord = words[i + 1];
+    if (nextWord && /^[A-Z][a-zA-Z-]{2,}$/.test(nextWord) && !NOT_TOPICS.has(nextWord.toLowerCase())) {
+      found.add(`${word} ${nextWord}`);
+      i++;
+    } else {
+      found.add(word);
+    }
+  }
+  return [...found].map((topic) => ({ key: topic, label: topic }));
+}
+
+// Common Bangla words that say nothing about the topic of a headline.
+const BANGLA_STOPWORDS = new Set(
+  (
+    "এবং ও আর বা কিন্তু তবে যে যা যদি না নয় নি নেই আছে ছিল ছিলেন হয় হয়ে হয়েছে হয়েছেন হবে হলো হল হলে হচ্ছে করে করা " +
+    "করেন করেছে করেছেন করবে করবেন করতে করার করল করলেন বলেন বলে বললেন বলেছেন জানান জানাল জানিয়েছেন দিয়ে দিলেন দেন দেওয়া " +
+    "নিয়ে থেকে জন্য সঙ্গে সাথে মধ্যে পর আগে পরে এই এ সেই ওই তার তাঁর তাদের তাঁদের তিনি তারা আমি আমরা আপনি আপনার কী কি " +
+    "কেন কোথায় কবে কীভাবে কেমন কোনো কোন সব সবাই সবার একটি একজন এক দুই তিন চার পাঁচ নতুন বড় ছোট আরও অনেক বেশি কম " +
+    "শুরু শেষ মতো উপর ওপর বিরুদ্ধে প্রতি হাতে এখন আজ কাল গতকাল আগামী বছর বছরের মাস দিন দিনের সপ্তাহ ঘণ্টা খবর বিষয়ে " +
+    "বিষয় চায় চান চাই পারে পারেন যাবে যায় গেল গেছে গেলেন এল এসেছে চলছে চলবে উঠল উঠেছে টাকা কোটি লাখ হাজার শত জন জনের " +
+    "ছবি ভিডিও লাইভ যেভাবে যেখানে যার যাদের কারণে কারণ ফলে নিয়েছে নেওয়া পেল পেয়েছে পাচ্ছে দেখা দেখুন সময় আবার এখনো " +
+    "এর এতে এটি এটা ওর তো বিভিন্ন একই নিজের নিজ জানুন প্রথম শীর্ষ বিশেষ পর্যন্ত চেয়ে মত হিসেবে উপলক্ষে ঘিরে দাবি " +
+    "সংবাদ সম্মেলন অভিযোগ মামলা নির্দেশ আহ্বান বৈঠক প্রসঙ্গে"
+  )
+    .normalize("NFC")
+    .split(" ")
+);
+
+// Case endings, so "ঢাকায়" and "ঢাকা", or "ভারতের" and "ভারত", count as one topic.
+const BANGLA_SUFFIXES = ["য়ের", "দের", "ের", "কে", "তে", "য়", "ে"].map((s) => s.normalize("NFC"));
+
+function banglaStem(word) {
+  for (const suffix of BANGLA_SUFFIXES) {
+    if (word.endsWith(suffix) && [...word].length - [...suffix].length >= 3) return word.slice(0, -suffix.length);
+  }
+  return word;
+}
+
+const isBanglaTopic = (word) => !BANGLA_STOPWORDS.has(word) && !BANGLA_STOPWORDS.has(banglaStem(word));
+
+// Single words and two-word names ("তারেক রহমান") from a Bangla headline.
+function banglaTopics(title) {
+  const words = title
+    .normalize("NFC")
+    .split(/[\s,;:!?।‘’“”"'()[\]|\-–—/]+/)
+    .filter((w) => /[ঀ-৿]/.test(w) && !/[০-৯0-9]/.test(w) && [...w].length >= 3);
+  const found = new Map();
+  for (let i = 0; i < words.length; i++) {
+    if (!isBanglaTopic(words[i])) continue;
+    found.set(banglaStem(words[i]), words[i]);
+    const nextWord = words[i + 1];
+    if (nextWord && isBanglaTopic(nextWord)) found.set(`${banglaStem(words[i])} ${banglaStem(nextWord)}`, `${words[i]} ${nextWord}`);
+  }
+  return [...found].map(([key, label]) => ({ key, label }));
+}
+
 /**
- * What people are talking about: names and places that appear in several headlines today.
- * A "topic" is one or two consecutive capitalised words, e.g. "Dhaka" or "Donald Trump".
+ * What people are talking about: names, places and subjects that appear in several of
+ * today's headlines in one language. Each topic is shown in its most common spelling.
  */
-export async function getTrendingTopics(limit = 10) {
+export async function getTrendingTopics(lang = "en", limit = 10) {
   "use cache";
   cacheLife("news");
   cacheTag("news");
 
-  const counts = new Map();
+  const counts = new Map(); // key → { n, labels: Map(label → n) }
   for (const article of await getAllNews()) {
-    if (article.lang !== "en") continue;
-    const words = article.title.replace(/[‘’“”"'?!:,;.()\[\]]/g, " ").split(/\s+/).filter(Boolean);
-    const found = new Set();
-    for (let i = 0; i < words.length; i++) {
-      const word = words[i];
-      if (!/^[A-Z][a-zA-Z-]{2,}$/.test(word) || NOT_TOPICS.has(word.toLowerCase())) continue;
-      const nextWord = words[i + 1];
-      if (nextWord && /^[A-Z][a-zA-Z-]{2,}$/.test(nextWord) && !NOT_TOPICS.has(nextWord.toLowerCase())) {
-        found.add(`${word} ${nextWord}`);
-        i++;
-      } else {
-        found.add(word);
-      }
+    if (article.lang !== lang) continue;
+    for (const { key, label } of lang === "bn" ? banglaTopics(article.title) : englishTopics(article.title)) {
+      const entry = counts.get(key) ?? { n: 0, labels: new Map() };
+      entry.n++;
+      entry.labels.set(label, (entry.labels.get(label) ?? 0) + 1);
+      counts.set(key, entry);
     }
-    for (const topic of found) counts.set(topic, (counts.get(topic) ?? 0) + 1);
   }
 
-  return [...counts.entries()]
-    .filter(([, n]) => n >= 2)
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .slice(0, limit)
-    .map(([topic]) => topic);
+  const minimum = lang === "bn" ? 3 : 2;
+  const ranked = [...counts.entries()]
+    .filter(([, e]) => e.n >= minimum)
+    // A two-word name ranks a little above the single words inside it.
+    .map(([key, e]) => ({ key, n: e.n, score: e.n * (key.includes(" ") ? 1.5 : 1), labels: e.labels }))
+    .sort((a, b) => b.score - a.score || a.key.localeCompare(b.key));
+
+  const picked = [];
+  for (const topic of ranked) {
+    // Skip a word already covered by a picked name ("রহমান" after "তারেক রহমান"), and vice versa.
+    const parts = topic.key.split(" ");
+    if (picked.some((p) => p.key.split(" ").some((w) => parts.includes(w)))) continue;
+    picked.push(topic);
+    if (picked.length === limit) break;
+  }
+  return picked.map((t) => [...t.labels.entries()].sort((a, b) => b[1] - a[1])[0][0]);
 }
 
 export async function getArticle(slug) {
@@ -258,7 +350,7 @@ export async function getRelatedNews(article, limit = 4) {
   cacheLife("news");
   cacheTag("news");
 
-  const pool = await getCategoryNews(article.category);
+  const pool = await getCategoryNews(article.category, article.lang);
   return pool.filter((a) => a.id !== article.id).slice(0, limit);
 }
 

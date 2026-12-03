@@ -1,9 +1,11 @@
-import Link from "next/link";
+import Link from "@/components/i18n/Link";
 import { getCategoryNews } from "@/lib/news";
+import { getDictionary } from "@/lib/i18n/server";
 import JustInBanner from "./JustInBanner";
 
 export default async function BreakingTicker() {
-  const stories = (await getCategoryNews("top")).slice(0, 10);
+  const t = await getDictionary();
+  const stories = (await getCategoryNews("top", t.lang)).slice(0, 10);
   if (!stories.length) return null;
 
   // The list is rendered twice so the loop scrolls without a gap.
@@ -25,7 +27,7 @@ export default async function BreakingTicker() {
             <span className="absolute inline-flex size-full animate-ping rounded-full bg-accent-ink opacity-60" />
             <span className="relative inline-flex size-2 rounded-full bg-accent-ink" />
           </span>
-          Latest
+          {t.news.latest}
         </span>
         <div className="relative min-w-0 flex-1 overflow-hidden py-2.5 text-sm">
           <ul className="ticker-track flex w-max">
@@ -40,7 +42,8 @@ export default async function BreakingTicker() {
 
 /** The newest story, for the "Just in" alert (the browser decides whether it is fresh enough). */
 export async function LatestAlert() {
-  const [newest] = await getCategoryNews("top");
+  const t = await getDictionary();
+  const [newest] = await getCategoryNews("top", t.lang);
   if (!newest) return null;
   const { id, slug, title, lang, publishedAt } = newest;
   return <JustInBanner story={{ id, slug, title, lang, publishedAt }} />;

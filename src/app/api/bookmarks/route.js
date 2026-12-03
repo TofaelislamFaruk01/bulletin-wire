@@ -43,6 +43,7 @@ export async function POST(request) {
       link: String(article.link ?? "").slice(0, 1000),
       source: String(article.source ?? "").slice(0, 100),
       publishedAt: article.publishedAt ?? null,
+      lang: article.lang === "bn" ? "bn" : "en",
       savedAt: FieldValue.serverTimestamp(),
     });
   return Response.json({ ok: true });

@@ -1,17 +1,11 @@
-import Link from "next/link";
+import Link from "@/components/i18n/Link";
 import NewsImage from "@/components/NewsImage";
 import TimeAgo from "@/components/TimeAgo";
-import { getCategory } from "@/lib/categories";
+import Kicker from "./Kicker";
+import Num from "@/components/i18n/Num";
 
+// Links stay in the reader's language (the Link adds "/bn"); the story keeps its own `lang`.
 const href = (article) => `/news/${article.slug}`;
-
-export function Kicker({ article, className = "" }) {
-  const category = getCategory(article.category);
-  if (!category || category.slug === "top" || category.lang) return null;
-  return (
-    <span className={`text-[11px] font-bold uppercase tracking-widest text-accent ${className}`}>{category.name}</span>
-  );
-}
 
 export function Meta({ article, className = "" }) {
   return (
@@ -20,7 +14,7 @@ export function Meta({ article, className = "" }) {
       {article.publishedAt && (
         <>
           <span aria-hidden="true">·</span>
-          <TimeAgo iso={article.publishedAt} lang={article.lang} />
+          <TimeAgo iso={article.publishedAt} />
         </>
       )}
     </p>
@@ -30,7 +24,7 @@ export function Meta({ article, className = "" }) {
 /** The front-page hero: biggest image and headline on the page. */
 export function LeadStory({ article }) {
   return (
-    <article className="group" lang={article.lang === "bn" ? "bn" : undefined}>
+    <article className="group" lang={article.lang}>
       <Link href={href(article)} className="block">
         <div className="overflow-hidden">
           <NewsImage
@@ -59,7 +53,7 @@ export function LeadStory({ article }) {
 export function StoryCard({ article, size = "md", showSummary = false, kicker = true }) {
   const large = size === "lg";
   return (
-    <article className="group" lang={article.lang === "bn" ? "bn" : undefined}>
+    <article className="group" lang={article.lang}>
       <Link href={href(article)} className="block">
         <div className="overflow-hidden">
           <NewsImage
@@ -90,7 +84,7 @@ export function StoryCard({ article, size = "md", showSummary = false, kicker = 
 /** Headline on the left, small thumbnail on the right. */
 export function StoryRow({ article, showImage = true, kicker = true }) {
   return (
-    <article className="group" lang={article.lang === "bn" ? "bn" : undefined}>
+    <article className="group" lang={article.lang}>
       <Link href={href(article)} className="flex gap-4">
         <div className="min-w-0 flex-1">
           {kicker && <Kicker article={article} />}
@@ -110,10 +104,10 @@ export function StoryRow({ article, showImage = true, kicker = true }) {
 /** Text-only numbered line for "Latest" lists. */
 export function StoryLine({ article, index }) {
   return (
-    <article className="group" lang={article.lang === "bn" ? "bn" : undefined}>
+    <article className="group" lang={article.lang}>
       <Link href={href(article)} className="flex gap-3">
         {index != null && (
-          <span className="w-7 shrink-0 font-serif text-2xl font-bold leading-none text-accent/80">{index + 1}</span>
+          <span className="w-7 shrink-0 font-serif text-2xl font-bold leading-none text-accent/80"><Num value={index + 1} /></span>
         )}
         <div className="min-w-0">
           <h3 className="font-serif text-[15px] font-semibold leading-snug">
@@ -126,7 +120,7 @@ export function StoryLine({ article, index }) {
   );
 }
 
-export function SectionHeading({ title, href: link, description }) {
+export function SectionHeading({ title, href: link, description, moreLabel }) {
   return (
     <div className="mb-6 flex items-end justify-between gap-4 border-t-2 border-ink pt-3">
       <div>
@@ -143,7 +137,7 @@ export function SectionHeading({ title, href: link, description }) {
       </div>
       {link && (
         <Link href={link} className="shrink-0 text-xs font-semibold uppercase tracking-widest text-accent hover:underline">
-          More →
+          {moreLabel}
         </Link>
       )}
     </div>

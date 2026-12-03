@@ -15,21 +15,10 @@ import { getClientAuth, isFirebaseConfigured } from "@/lib/firebase/client";
 
 const AuthContext = createContext(null);
 
-const FRIENDLY_ERRORS = {
-  "auth/invalid-credential": "Email or password is incorrect.",
-  "auth/wrong-password": "Email or password is incorrect.",
-  "auth/user-not-found": "No account found with this email.",
-  "auth/email-already-in-use": "An account with this email already exists.",
-  "auth/weak-password": "Password is too weak.",
-  "auth/invalid-email": "Please enter a valid email address.",
-  "auth/too-many-requests": "Too many attempts. Please wait a moment and try again.",
-  "auth/popup-closed-by-user": "Sign-in popup was closed.",
-  "auth/operation-not-allowed": "This sign-in method is not enabled in Firebase.",
-  "auth/network-request-failed": "Network error. Check your connection.",
-};
-
-export function authErrorMessage(error) {
-  return FRIENDLY_ERRORS[error?.code] ?? error?.message ?? "Something went wrong.";
+/** A message for a failed sign-in, in the reader's language (t = the dictionary). */
+export function authErrorMessage(error, t) {
+  const messages = t.auth.errors;
+  return messages[error?.code] ?? messages.generic;
 }
 
 // Exchange the fresh ID token for an httpOnly session cookie, used by server-rendered pages.
@@ -95,7 +84,9 @@ export function AuthProvider({ children }) {
 
   const requireAuth = () => {
     const auth = getClientAuth();
-    if (!auth) throw new Error("Firebase is not configured. Add the NEXT_PUBLIC_FIREBASE_* values to .env.local.");
+    if (!auth) throw Object.assign(new Error("Firebase is not configured. Add the NEXT_PUBLIC_FIREBASE_* values to .env.local."), {
+      code: "not-configured",
+    });
     return auth;
   };
 

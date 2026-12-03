@@ -1,14 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/i18n/Link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { authErrorMessage, useAuth } from "./AuthProvider";
+import { fmt, localePath, rich } from "@/lib/i18n";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 
 // Only same-site paths, so ?next= can't send people to another website.
-function safeNext(value) {
-  return value && value.startsWith("/") && !value.startsWith("//") ? value : "/";
+// ?next= is a full path (already "/bn/…" on the Bangla site); without one, go to the front page.
+function safeNext(value, lang) {
+  return value && value.startsWith("/") && !value.startsWith("//") ? value : localePath(lang, "/");
 }
 
 const input =
@@ -32,6 +35,7 @@ function Field({ id, labelText, error, children }) {
 }
 
 function PasswordInput({ id, name, autoComplete, invalid }) {
+  const { t } = useLocale();
   const [visible, setVisible] = useState(false);
   return (
     <div className="relative">
@@ -49,7 +53,7 @@ function PasswordInput({ id, name, autoComplete, invalid }) {
         type="button"
         onClick={() => setVisible((v) => !v)}
         className="absolute right-2 top-1/2 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded text-faint hover:text-ink"
-        aria-label={visible ? "Hide password" : "Show password"}
+        aria-label={visible ? t.auth.hidePassword : t.auth.showPassword}
       >
         {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
       </button>
@@ -72,6 +76,7 @@ function SubmitButton({ busy, children }) {
 
 function GoogleButton({ onDone, setError }) {
   const { signInWithGoogle } = useAuth();
+  const { t } = useLocale();
   const [busy, setBusy] = useState(false);
   const click = async () => {
     setBusy(true);
@@ -80,7 +85,7 @@ function GoogleButton({ onDone, setError }) {
       await signInWithGoogle();
       onDone();
     } catch (e) {
-      setError(authErrorMessage(e));
+      setError(authErrorMessage(e, t));
       setBusy(false);
     }
   };
@@ -97,31 +102,38 @@ function GoogleButton({ onDone, setError }) {
         <path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8l3.7-2.8z" />
         <path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7.1l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z" />
       </svg>
-      Continue with Google
+      {t.auth.google}
     </button>
   );
 }
 
 function Divider() {
+  const { t } = useLocale();
   return (
     <div className="my-6 flex items-center gap-3 text-xs uppercase tracking-widest text-faint">
-      <span className="h-px flex-1 bg-rule" /> or <span className="h-px flex-1 bg-rule" />
+      <span className="h-px flex-1 bg-rule" /> {t.auth.or} <span className="h-px flex-1 bg-rule" />
     </div>
   );
 }
 
 function NotConfigured() {
+  const { t } = useLocale();
   return (
     <p className="mb-6 rounded-lg border border-accent/30 bg-accent-soft p-3 text-sm text-accent">
-      Sign-in is not set up yet. Add the <code>NEXT_PUBLIC_FIREBASE_*</code> values to <code>.env.local</code>.
+      {rich(t.auth.notConfigured, {
+        vars: <code key="vars">NEXT_PUBLIC_FIREBASE_*</code>,
+        file: <code key="file">.env.local</code>,
+      })}
     </p>
   );
 }
 
 export function LoginForm() {
   const { signIn, resetPassword, configured } = useAuth();
+  const { lang, t } = useLocale();
   const router = useRouter();
-  const next = safeNext(useSearchParams().get("next"));
+  const next = safeNext(useSearchParams().get("next"), lang);
+  const home = localePath(lang, "/");
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -140,7 +152,7 @@ export function LoginForm() {
       await signIn(String(form.get("email")).trim(), String(form.get("password")));
       done();
     } catch (err) {
-      setError(authErrorMessage(err));
+      setError(authErrorMessage(err, t));
       setBusy(false);
     }
   };
@@ -148,13 +160,13 @@ export function LoginForm() {
   const forgot = async () => {
     const email = document.getElementById("login-email")?.value.trim();
     setNotice(null);
-    if (!email) return setError("Enter your email above, then click “Forgot password?”.");
+    if (!email) return setError(t.auth.forgotNeedsEmail);
     try {
       await resetPassword(email);
       setError(null);
-      setNotice(`If an account exists for ${email}, a reset link is on its way.`);
+      setNotice(fmt(t.auth.resetSent, { email }));
     } catch (err) {
-      setError(authErrorMessage(err));
+      setError(authErrorMessage(err, t));
     }
   };
 
@@ -164,15 +176,15 @@ export function LoginForm() {
       <GoogleButton onDone={done} setError={setError} />
       <Divider />
       <form onSubmit={submit} className="space-y-4">
-        <Field id="login-email" labelText="Email">
+        <Field id="login-email" labelText={t.auth.email}>
           <input id="login-email" name="email" type="email" autoComplete="email" required className={input} />
         </Field>
-        <Field id="login-password" labelText="Password">
+        <Field id="login-password" labelText={t.auth.password}>
           <PasswordInput id="login-password" name="password" autoComplete="current-password" />
         </Field>
         <div className="flex justify-end">
           <button type="button" onClick={forgot} className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">
-            Forgot password?
+            {t.auth.forgot}
           </button>
         </div>
         {error && (
@@ -185,12 +197,12 @@ export function LoginForm() {
             {notice}
           </p>
         )}
-        <SubmitButton busy={busy}>Sign in</SubmitButton>
+        <SubmitButton busy={busy}>{t.auth.signIn}</SubmitButton>
       </form>
       <p className="mt-6 text-center text-sm text-muted">
-        New to The Bulletin Wire?{" "}
-        <Link href={`/register${next !== "/" ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-semibold text-accent hover:underline">
-          Create an account
+        {t.auth.newHere}{" "}
+        <Link href={`/register${next !== home ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-semibold text-accent hover:underline">
+          {t.auth.createAccount}
         </Link>
       </p>
     </>
@@ -200,26 +212,28 @@ export function LoginForm() {
 const NAME_RE = /^[\p{L}\p{M}][\p{L}\p{M}\s.'-]{1,59}$/u; // any language, so Bangla names work too
 const PASSWORD_RE = /^(?=.*[A-Z])(?=.*\d).{8,}$/;
 
-function validate({ name, email, photoURL, password }) {
+function validate({ name, email, photoURL, password }, messages) {
   const errors = {};
-  if (!NAME_RE.test(name)) errors.name = "Please enter your name (letters only).";
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = "Please enter a valid email address.";
+  if (!NAME_RE.test(name)) errors.name = messages.name;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = messages.email;
   if (photoURL) {
     try {
       const url = new URL(photoURL);
-      if (url.protocol !== "https:") errors.photoURL = "Photo URL must start with https://";
+      if (url.protocol !== "https:") errors.photoURL = messages.photoProtocol;
     } catch {
-      errors.photoURL = "Please enter a valid URL, or leave it empty.";
+      errors.photoURL = messages.photoUrl;
     }
   }
-  if (!PASSWORD_RE.test(password)) errors.password = "At least 8 characters, with one uppercase letter and one number.";
+  if (!PASSWORD_RE.test(password)) errors.password = messages.password;
   return errors;
 }
 
 export function RegisterForm() {
   const { register, configured } = useAuth();
+  const { lang, t } = useLocale();
   const router = useRouter();
-  const next = safeNext(useSearchParams().get("next"));
+  const next = safeNext(useSearchParams().get("next"), lang);
+  const home = localePath(lang, "/");
   const [errors, setErrors] = useState({});
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -238,7 +252,7 @@ export function RegisterForm() {
       photoURL: String(form.get("photoURL")).trim(),
       password: String(form.get("password")),
     };
-    const found = validate(values);
+    const found = validate(values, t.auth.invalid);
     setErrors(found);
     setError(null);
     if (Object.keys(found).length) return;
@@ -248,7 +262,7 @@ export function RegisterForm() {
       await register(values);
       done();
     } catch (err) {
-      setError(authErrorMessage(err));
+      setError(authErrorMessage(err, t));
       setBusy(false);
     }
   };
@@ -264,13 +278,13 @@ export function RegisterForm() {
       <GoogleButton onDone={done} setError={setError} />
       <Divider />
       <form onSubmit={submit} className="space-y-4" noValidate>
-        <Field id="reg-name" labelText="Full name" error={errors.name}>
+        <Field id="reg-name" labelText={t.auth.fullName} error={errors.name}>
           <input id="reg-name" name="name" autoComplete="name" className={input} {...fieldProps("name")} />
         </Field>
-        <Field id="reg-email" labelText="Email" error={errors.email}>
+        <Field id="reg-email" labelText={t.auth.email} error={errors.email}>
           <input id="reg-email" name="email" type="email" autoComplete="email" className={input} {...fieldProps("email")} />
         </Field>
-        <Field id="reg-photoURL" labelText="Photo URL (optional)" error={errors.photoURL}>
+        <Field id="reg-photoURL" labelText={t.auth.photoUrl} error={errors.photoURL}>
           <input
             id="reg-photoURL"
             name="photoURL"
@@ -280,7 +294,7 @@ export function RegisterForm() {
             {...fieldProps("photoURL")}
           />
         </Field>
-        <Field id="reg-password" labelText="Password" error={errors.password}>
+        <Field id="reg-password" labelText={t.auth.password} error={errors.password}>
           <PasswordInput id="reg-password" name="password" autoComplete="new-password" invalid={Boolean(errors.password)} />
         </Field>
         {error && (
@@ -288,12 +302,12 @@ export function RegisterForm() {
             {error}
           </p>
         )}
-        <SubmitButton busy={busy}>Create account</SubmitButton>
+        <SubmitButton busy={busy}>{t.auth.createAccountButton}</SubmitButton>
       </form>
       <p className="mt-6 text-center text-sm text-muted">
-        Already have an account?{" "}
-        <Link href={`/login${next !== "/" ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-semibold text-accent hover:underline">
-          Sign in
+        {t.auth.haveAccount}{" "}
+        <Link href={`/login${next !== home ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-semibold text-accent hover:underline">
+          {t.auth.signIn}
         </Link>
       </p>
     </>

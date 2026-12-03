@@ -22,9 +22,9 @@ export function GridSkeleton({ count = 8 }) {
   );
 }
 
-export function ArticleSkeleton() {
+export function ArticleSkeleton({ label }) {
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6" aria-busy="true" aria-label="Loading story">
+    <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6" aria-busy="true" aria-label={label}>
       <div className="lg:w-2/3">
         <div className={`${bar} h-3 w-32`} />
         <div className={`${bar} mt-5 h-10 w-full`} />

@@ -41,16 +41,16 @@ async function getJson(url) {
   }
 }
 
-// WMO weather codes (Open-Meteo) → label and icon name.
+// WMO weather codes (Open-Meteo) → condition (a dictionary key: local.conditions) and icon name.
 function describeWeather(code, isDay) {
-  if (code === 0) return { label: "Clear", icon: isDay ? "sun" : "moon" };
-  if (code <= 2) return { label: "Partly cloudy", icon: isDay ? "cloud-sun" : "cloud-moon" };
-  if (code === 3) return { label: "Overcast", icon: "cloud" };
-  if (code <= 48) return { label: "Haze / fog", icon: "fog" };
-  if (code <= 57) return { label: "Drizzle", icon: "drizzle" };
-  if (code <= 67 || (code >= 80 && code <= 82)) return { label: "Rain", icon: "rain" };
-  if (code <= 77 || code === 85 || code === 86) return { label: "Snow", icon: "snow" };
-  return { label: "Thunderstorm", icon: "storm" };
+  if (code === 0) return { condition: "clear", icon: isDay ? "sun" : "moon" };
+  if (code <= 2) return { condition: "partly-cloudy", icon: isDay ? "cloud-sun" : "cloud-moon" };
+  if (code === 3) return { condition: "overcast", icon: "cloud" };
+  if (code <= 48) return { condition: "fog", icon: "fog" };
+  if (code <= 57) return { condition: "drizzle", icon: "drizzle" };
+  if (code <= 67 || (code >= 80 && code <= 82)) return { condition: "rain", icon: "rain" };
+  if (code <= 77 || code === 85 || code === 86) return { condition: "snow", icon: "snow" };
+  return { condition: "storm", icon: "storm" };
 }
 
 /** Current weather at a point (Open-Meteo). */
@@ -100,18 +100,13 @@ export async function getPrayerTimes(lat, lon, country) {
       { name: "Isha", time: t.Isha },
     ],
     timezone: data.data.meta?.timezone ?? "Asia/Dhaka",
-    hijri: hijri ? `${hijri.day} ${hijri.month?.en} ${hijri.year} AH` : null,
+    // Month as a number (1–12), so each language can name it.
+    hijri: hijri?.month?.number ? { day: Number(hijri.day), month: hijri.month.number, year: Number(hijri.year) } : null,
   };
 }
 
-const CURRENCIES = [
-  { code: "USD", name: "US dollar" },
-  { code: "EUR", name: "Euro" },
-  { code: "GBP", name: "British pound" },
-  { code: "SAR", name: "Saudi riyal" },
-  { code: "AED", name: "UAE dirham" },
-  { code: "INR", name: "Indian rupee" },
-];
+// Names are in the dictionaries (local.currencies).
+const CURRENCIES = ["USD", "EUR", "GBP", "SAR", "AED", "INR"];
 
 /** Taka value of common currencies (ExchangeRate-API open access, updated daily). Same for everyone. */
 export async function getTakaRates() {
@@ -123,7 +118,7 @@ export async function getTakaRates() {
   const rates = data?.rates;
   if (data?.result !== "success" || !rates?.BDT) return null;
   return {
-    rates: CURRENCIES.filter((c) => rates[c.code]).map((c) => ({ ...c, bdt: rates.BDT / rates[c.code] })),
+    rates: CURRENCIES.filter((code) => rates[code]).map((code) => ({ code, bdt: rates.BDT / rates[code] })),
     updated: data.time_last_update_utc ? new Date(data.time_last_update_utc).toISOString() : null,
   };
 }

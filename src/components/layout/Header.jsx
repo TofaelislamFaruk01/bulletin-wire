@@ -1,5 +1,6 @@
 import { Suspense } from "react";
-import Link from "next/link";
+import Link from "@/components/i18n/Link";
+import { getDictionary } from "@/lib/i18n/server";
 import { Search } from "lucide-react";
 import DateLine from "./DateLine";
 import MobileMenu from "./MobileMenu";
@@ -9,7 +10,8 @@ import ThemeToggle from "@/components/ThemeToggle";
 import WeatherChip from "@/components/local/WeatherChip";
 import LanguageToggle, { LanguageToggleLinks } from "./LanguageToggle";
 
-export default function Header() {
+export default async function Header() {
+  const t = await getDictionary();
   return (
     <>
       {/* Top strip */}
@@ -35,14 +37,14 @@ export default function Header() {
       {/* Masthead */}
       <div className="mx-auto max-w-7xl px-4 py-5 text-center sm:px-6 sm:py-7">
         <Link href="/" className="inline-block">
-          <span className="font-masthead text-[2.6rem] leading-none sm:text-6xl lg:text-7xl">The Bulletin Wire</span>
+          <span className="font-masthead text-[2.6rem] leading-none sm:text-6xl lg:text-7xl">{t.site.name}</span>
         </Link>
-        <p className="mt-2 font-serif text-sm italic text-muted sm:text-base">Journalism without fear or favour</p>
+        <p className="mt-2 font-serif text-sm italic text-muted sm:text-base">{t.site.tagline}</p>
       </div>
 
       {/* Sticky section nav */}
       <header className="sticky top-0 z-40 border-y-2 border-ink bg-paper/90 backdrop-blur-md supports-[backdrop-filter]:bg-paper/80">
-        <nav className="mx-auto flex max-w-7xl items-center gap-2 px-2 sm:px-4" aria-label="Sections">
+        <nav className="mx-auto flex max-w-7xl items-center gap-2 px-2 sm:px-4" aria-label={t.nav.sections}>
           <MobileMenu />
           <div className="min-w-0 flex-1">
             <Suspense fallback={<NavLinkList />}>
@@ -52,7 +54,7 @@ export default function Header() {
           <Link
             href="/search"
             className="inline-flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-rule/60"
-            aria-label="Search"
+            aria-label={t.nav.search}
           >
             <Search className="size-[18px]" />
           </Link>

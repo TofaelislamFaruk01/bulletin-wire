@@ -1,4 +1,5 @@
 import { SectionHeading, StoryCard, StoryRow } from "./ArticleCard";
+import { getDictionary } from "@/lib/i18n/server";
 
 /**
  * One front-page section. The page picks the stories, so none repeats across sections.
@@ -7,9 +8,11 @@ import { SectionHeading, StoryCard, StoryRow } from "./ArticleCard";
  *  - "grid":    four equal cards (needs 4)
  *  - "list":    five headlines with thumbnails (needs 5)
  */
-export default function SectionBlock({ category, stories, layout = "feature" }) {
+export default async function SectionBlock({ slug, stories, layout = "feature" }) {
   if (!stories.length) return null;
-  const heading = <SectionHeading title={category.name} href={`/category/${category.slug}`} />;
+  const t = await getDictionary();
+  const category = t.categories[slug];
+  const heading = <SectionHeading title={category.name} href={`/category/${slug}`} moreLabel={t.news.more} />;
 
   if (layout === "grid") {
     return (

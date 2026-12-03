@@ -4,6 +4,8 @@ import { Droplets, MapPin } from "lucide-react";
 import { useLocalInfo } from "@/lib/use-local";
 import WeatherIcon from "./WeatherIcon";
 import PrayerTimes from "./PrayerTimes";
+import { fmt, formatNumber } from "@/lib/i18n";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 
 const card = "rounded-2xl border border-rule bg-surface p-5";
 const title = "mb-4 text-xs font-bold uppercase tracking-widest text-faint";
@@ -44,18 +46,21 @@ function PrayerSkeleton() {
  */
 export default function LocalPanels({ children }) {
   const { status, data } = useLocalInfo();
+  const { lang, t } = useLocale();
+  const n = (value) => formatNumber(value, lang);
   const loading = status === "loading";
-  const city = data?.location?.city;
+  const rawCity = data?.location?.city;
+  const city = rawCity ? (t.local.cities[rawCity] ?? rawCity) : null;
   const weather = data?.weather;
   const prayer = data?.prayer;
 
   return (
-    <section aria-label="Today" aria-busy={loading || undefined}>
+    <section aria-label={t.local.today} aria-busy={loading || undefined}>
       <h2 className="mb-5 flex flex-wrap items-baseline gap-x-3 border-t-2 border-ink pt-3 font-serif text-2xl font-bold tracking-tight">
-        {loading ? <span className={`${pulse} inline-block h-7 w-40`} /> : city ? `${city} today` : "Today"}
+        {loading ? <span className={`${pulse} inline-block h-7 w-40`} /> : city ? fmt(t.local.cityToday, { city }) : t.local.today}
         {data?.location?.detected && (
           <span className="inline-flex items-center gap-1 font-sans text-xs font-normal text-faint">
-            <MapPin className="size-3" aria-hidden="true" /> Based on your approximate location
+            <MapPin className="size-3" aria-hidden="true" /> {t.local.approximate}
           </span>
         )}
       </h2>
@@ -66,30 +71,30 @@ export default function LocalPanels({ children }) {
         ) : (
           weather && (
             <div className={card}>
-              <h3 className={title}>Weather</h3>
+              <h3 className={title}>{t.local.weather}</h3>
               <div className="flex items-center gap-4">
                 <WeatherIcon name={weather.icon} className="size-14 text-accent" strokeWidth={1.5} />
                 <div>
-                  <p className="font-serif text-5xl font-bold leading-none tabular-nums">{weather.temp}°</p>
-                  <p className="mt-1 text-sm text-muted">{weather.label}</p>
+                  <p className="font-serif text-5xl font-bold leading-none tabular-nums">{n(weather.temp)}°</p>
+                  <p className="mt-1 text-sm text-muted">{t.local.conditions[weather.condition]}</p>
                 </div>
               </div>
               <dl className="mt-5 grid grid-cols-3 gap-2 border-t border-rule pt-4 text-center text-xs">
                 <div>
-                  <dt className="text-faint">High / Low</dt>
+                  <dt className="text-faint">{t.local.highLow}</dt>
                   <dd className="mt-0.5 font-semibold tabular-nums">
-                    {weather.high}° / {weather.low}°
+                    {n(weather.high)}° / {n(weather.low)}°
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-faint">Feels like</dt>
-                  <dd className="mt-0.5 font-semibold tabular-nums">{weather.feelsLike}°</dd>
+                  <dt className="text-faint">{t.local.feelsLike}</dt>
+                  <dd className="mt-0.5 font-semibold tabular-nums">{n(weather.feelsLike)}°</dd>
                 </div>
                 <div>
-                  <dt className="text-faint">Humidity</dt>
+                  <dt className="text-faint">{t.local.humidity}</dt>
                   <dd className="mt-0.5 inline-flex items-center gap-1 font-semibold tabular-nums">
                     <Droplets className="size-3" aria-hidden="true" />
-                    {weather.humidity}%
+                    {n(weather.humidity)}%
                   </dd>
                 </div>
               </dl>
@@ -103,8 +108,16 @@ export default function LocalPanels({ children }) {
           prayer && (
             <div className={card}>
               <div className="mb-4 flex items-baseline justify-between gap-2">
-                <h3 className={`${title} mb-0`}>Prayer times</h3>
-                {prayer.hijri && <p className="text-xs text-faint">{prayer.hijri}</p>}
+                <h3 className={`${title} mb-0`}>{t.local.prayerTimes}</h3>
+                {prayer.hijri && (
+                  <p className="text-xs text-faint">
+                    {fmt(t.local.hijri, {
+                      day: n(prayer.hijri.day),
+                      month: t.local.hijriMonths[prayer.hijri.month - 1],
+                      year: formatNumber(prayer.hijri.year, lang, { useGrouping: false }),
+                    })}
+                  </p>
+                )}
               </div>
               <PrayerTimes times={prayer.times} timeZone={prayer.timezone} />
             </div>

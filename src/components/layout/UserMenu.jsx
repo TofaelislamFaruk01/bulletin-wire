@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/i18n/Link";
 import { useRouter } from "next/navigation";
 import { Bookmark, LogOut } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 
 function Avatar({ user, size = "size-8" }) {
   const initial = (user.displayName || user.email || "?").trim()[0]?.toUpperCase();
@@ -23,6 +24,7 @@ function Avatar({ user, size = "size-8" }) {
 
 export default function UserMenu() {
   const { user, loading, logOut } = useAuth();
+  const { t } = useLocale();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const router = useRouter();
@@ -48,7 +50,7 @@ export default function UserMenu() {
         href="/login"
         className="rounded-full bg-ink px-4 py-1.5 text-xs font-semibold text-paper transition hover:opacity-85"
       >
-        Sign in
+        {t.auth.signIn}
       </Link>
     );
   }
@@ -67,7 +69,7 @@ export default function UserMenu() {
         className="flex items-center gap-2 rounded-full p-0.5 ring-accent/40 transition hover:ring-2"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label="Account menu"
+        aria-label={t.auth.accountMenu}
       >
         <Avatar user={user} />
       </button>
@@ -80,7 +82,7 @@ export default function UserMenu() {
           <div className="flex items-center gap-3 border-b border-rule p-4">
             <Avatar user={user} size="size-10" />
             <div className="min-w-0">
-              <p className="truncate font-semibold">{user.displayName || "Reader"}</p>
+              <p className="truncate font-semibold">{user.displayName || t.auth.reader}</p>
               <p className="truncate text-xs text-muted">{user.email}</p>
             </div>
           </div>
@@ -90,7 +92,7 @@ export default function UserMenu() {
             onClick={() => setOpen(false)}
             className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-paper"
           >
-            <Bookmark className="size-4" /> Saved stories
+            <Bookmark className="size-4" /> {t.nav.saved}
           </Link>
           <button
             type="button"
@@ -98,7 +100,7 @@ export default function UserMenu() {
             onClick={handleLogout}
             className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-accent hover:bg-paper"
           >
-            <LogOut className="size-4" /> Sign out
+            <LogOut className="size-4" /> {t.auth.signOut}
           </button>
         </div>
       )}

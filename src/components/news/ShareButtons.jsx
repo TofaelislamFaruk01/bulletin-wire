@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { Check, Link2, Share2 } from "lucide-react";
+import { fmt } from "@/lib/i18n";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 
 const icon = "size-4";
 
@@ -37,6 +39,7 @@ const btn =
   "size-9 items-center justify-center rounded-full border border-rule text-muted transition hover:border-ink hover:text-ink";
 
 export default function ShareButtons({ title }) {
+  const { t } = useLocale();
   const [copied, setCopied] = useState(false);
 
   // The URL is read at click time, so server and browser render the same buttons.
@@ -62,7 +65,7 @@ export default function ShareButtons({ title }) {
 
   return (
     <div className="flex items-center gap-2">
-      <button type="button" onClick={nativeShare} className={`${btn} inline-flex sm:hidden`} aria-label="Share">
+      <button type="button" onClick={nativeShare} className={`${btn} inline-flex sm:hidden`} aria-label={t.article.share}>
         <Share2 className={icon} />
       </button>
       {NETWORKS.map((n) => (
@@ -71,17 +74,17 @@ export default function ShareButtons({ title }) {
           type="button"
           onClick={() => open(n)}
           className={`${btn} hidden sm:inline-flex`}
-          aria-label={`Share on ${n.name}`}
-          title={`Share on ${n.name}`}
+          aria-label={fmt(t.article.shareOn, { network: n.name })}
+          title={fmt(t.article.shareOn, { network: n.name })}
         >
           <n.Icon />
         </button>
       ))}
-      <button type="button" onClick={copy} className={`${btn} inline-flex`} aria-label="Copy link" title="Copy link">
+      <button type="button" onClick={copy} className={`${btn} inline-flex`} aria-label={t.article.copyLink} title={t.article.copyLink}>
         {copied ? <Check className={`${icon} text-green-600`} /> : <Link2 className={icon} />}
       </button>
       <span role="status" className="sr-only">
-        {copied ? "Link copied" : ""}
+        {copied ? t.article.linkCopied : ""}
       </span>
     </div>
   );

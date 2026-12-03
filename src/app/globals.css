@@ -100,12 +100,27 @@ body {
   display: none;
 }
 
-/* Bangla text: its own typefaces for body and headlines. */
-[lang="bn"] {
-  font-family: var(--font-bn-sans), var(--font-inter), sans-serif;
+/*
+ * Bangla text has its own typefaces: the whole Bangla site (<html lang="bn">) and any
+ * Bangla story elsewhere. An English story on the Bangla site (lang="en") gets the
+ * Latin typefaces back; --latin-* keep their values from <html>, before the swap.
+ */
+html {
+  --latin-sans: var(--font-inter);
+  --latin-serif: var(--font-serif-display);
+}
+html[lang="bn"] body,
+body [lang="bn"] {
+  font-family: var(--font-bn-sans), var(--latin-sans), sans-serif;
   --font-serif-display: var(--font-bn-serif);
   --font-inter: var(--font-bn-sans);
   line-height: 1.6;
+}
+html[lang="bn"] body [lang="en"] {
+  font-family: var(--latin-sans), sans-serif;
+  --font-serif-display: var(--latin-serif);
+  --font-inter: var(--latin-sans);
+  line-height: 1.5;
 }
 [lang="bn"] .font-serif {
   line-height: 1.4;

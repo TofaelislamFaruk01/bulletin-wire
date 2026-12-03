@@ -1,4 +1,5 @@
 // Small, pure helpers shared by server and client code.
+import { formatClock } from "./i18n/config";
 
 // FNV-1a: a short, stable id for an article, derived from its link.
 export function hashString(input) {
@@ -89,12 +90,18 @@ const DATE_OPTIONS = {
 };
 const dateFormatters = {
   en: new Intl.DateTimeFormat("en-GB", DATE_OPTIONS),
-  bn: new Intl.DateTimeFormat("bn-BD", DATE_OPTIONS),
 };
 const bnNumber = new Intl.NumberFormat("bn-BD");
 
+const bnDay = new Intl.DateTimeFormat("bn-BD", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Dhaka" });
+const dhakaClock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Dhaka" });
+
 export function formatDate(iso, lang = "en") {
-  return iso ? (dateFormatters[lang] ?? dateFormatters.en).format(new Date(iso)) : "";
+  if (!iso) return "";
+  const date = new Date(iso);
+  // Intl writes Bangla times with "AM/PM"; Bangla papers say "সকাল ৯:১০" instead.
+  if (lang === "bn") return `${bnDay.format(date)}, ${formatClock(dhakaClock.format(date), "bn")}`;
+  return dateFormatters.en.format(date);
 }
 
 const AGO = {
@@ -126,4 +133,3 @@ export function timeAgo(iso, now, lang = "en") {
   return formatDate(iso, lang);
 }
 
-export const toBanglaDigits = (n) => bnNumber.format(n);

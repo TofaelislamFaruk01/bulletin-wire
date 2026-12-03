@@ -1,4 +1,5 @@
-// Every section of the site, with the RSS feeds that fill it.
+// Every section of the site, with the RSS feeds that fill it. Section names and
+// descriptions are in the dictionaries (src/lib/i18n), so they exist in both languages.
 // `newsdata` is the matching NewsData.io filter, used only when NEWSDATA_API_KEY is set.
 
 const BBC = (path) => ({ name: "BBC News", url: `https://feeds.bbci.co.uk/${path}/rss.xml` });
@@ -9,86 +10,105 @@ const AL_JAZEERA = { name: "Al Jazeera", url: "https://www.aljazeera.com/xml/rss
 export const CATEGORIES = [
   {
     slug: "bangladesh",
-    name: "Bangladesh",
-    description: "Politics, economy and everyday life across Bangladesh.",
     sources: [PROTHOM_ALO, TBS],
     newsdata: "country=bd",
   },
   {
     slug: "world",
-    name: "World",
-    description: "Global affairs, conflicts and diplomacy.",
     sources: [BBC("news/world"), AL_JAZEERA],
     newsdata: "category=world",
   },
   {
     slug: "business",
-    name: "Business",
-    description: "Markets, companies and the economy.",
     sources: [BBC("news/business")],
     newsdata: "category=business",
   },
   {
     slug: "technology",
-    name: "Technology",
-    description: "AI, gadgets, startups and the internet.",
     sources: [BBC("news/technology")],
     newsdata: "category=technology",
   },
   {
     slug: "sports",
-    name: "Sports",
-    description: "Cricket, football and everything in between.",
     sources: [BBC("sport")],
     newsdata: "category=sports",
   },
   {
     slug: "entertainment",
-    name: "Entertainment",
-    description: "Film, music, arts and culture.",
     sources: [BBC("news/entertainment_and_arts")],
     newsdata: "category=entertainment",
   },
   {
     slug: "science",
-    name: "Science",
-    description: "Discoveries, space and the environment.",
     sources: [BBC("news/science_and_environment")],
     newsdata: "category=science",
   },
   {
     slug: "health",
-    name: "Health",
-    description: "Medicine, wellbeing and public health.",
     sources: [BBC("news/health")],
     newsdata: "category=health",
   },
 ];
 
-// The front page mixes the main international and Bangladeshi feeds.
+// The English front page mixes the main international and Bangladeshi feeds.
 export const TOP_STORIES = {
   slug: "top",
-  name: "Top Stories",
-  description: "The most important stories right now.",
   sources: [BBC("news"), PROTHOM_ALO, TBS],
   newsdata: "category=top",
 };
 
-// The Bangla edition (/bangla): Bangla-language feeds, shown with Bangla type and labels.
-export const BANGLA_EDITION = {
-  slug: "bangla",
-  name: "বাংলা",
-  description: "বাংলাদেশ ও বিশ্বের সর্বশেষ খবর",
-  lang: "bn",
-  sources: [
-    { name: "প্রথম আলো", url: "https://www.prothomalo.com/feed/" },
-    { name: "বিবিসি বাংলা", url: "https://feeds.bbci.co.uk/bengali/rss.xml" },
-  ],
-  newsdata: "country=bd&language=bn",
+export const getCategory = (slug) =>
+  slug === TOP_STORIES.slug ? TOP_STORIES : (CATEGORIES.find((c) => c.slug === slug) ?? null);
+
+export const isSection = (slug) => CATEGORIES.some((c) => c.slug === slug);
+
+/**
+ * The Bangla site reads Bangla publishers directly (no machine translation).
+ * They publish one feed each, so stories are sorted into sections by their URL:
+ * prothomalo.com/sports/cricket/… is a sports story.
+ */
+export const BANGLA_SOURCES = [
+  { name: "প্রথম আলো", url: "https://www.prothomalo.com/feed/" },
+  { name: "বিবিসি বাংলা", url: "https://feeds.bbci.co.uk/bengali/rss.xml" },
+  { name: "জাগো নিউজ", url: "https://www.jagonews24.com/rss/rss.xml" },
+  { name: "ঢাকা পোস্ট", url: "https://www.dhakapost.com/rss/rss.xml" },
+];
+export const BANGLA_NEWSDATA = "country=bd&language=bn";
+
+// First part of the story's URL path → our section. Anything else (opinion, video, jobs…)
+// still appears on the Bangla front page, just not in a section.
+const BANGLA_SECTION_PATHS = {
+  bangladesh: "bangladesh",
+  national: "bangladesh",
+  country: "bangladesh",
+  politics: "bangladesh",
+  "law-courts": "bangladesh",
+  campus: "bangladesh",
+  capital: "bangladesh",
+  world: "world",
+  international: "world",
+  business: "business",
+  economy: "business",
+  technology: "technology",
+  tech: "technology",
+  "info-tech": "technology",
+  sports: "sports",
+  entertainment: "entertainment",
+  science: "science",
+  health: "health",
+};
+// More specific paths win: prothomalo.com/technology/science/… is science.
+const BANGLA_SUBSECTION_PATHS = {
+  "technology/science": "science",
+  "lifestyle/health": "health",
+  "lifestyle/health-tips": "health",
 };
 
-export function getCategory(slug) {
-  if (slug === TOP_STORIES.slug) return TOP_STORIES;
-  if (slug === BANGLA_EDITION.slug) return BANGLA_EDITION;
-  return CATEGORIES.find((c) => c.slug === slug) ?? null;
+export function banglaSectionFromUrl(link) {
+  try {
+    const [first, second] = new URL(link).pathname.split("/").filter(Boolean);
+    return BANGLA_SUBSECTION_PATHS[`${first}/${second}`] ?? BANGLA_SECTION_PATHS[first] ?? null;
+  } catch {
+    return null;
+  }
 }
