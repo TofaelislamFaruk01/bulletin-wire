@@ -1,69 +1,91 @@
-import Image from "next/image";
+import { getCategory } from "@/lib/categories";
+import { getCategoryNews } from "@/lib/news";
+import { LeadStory, StoryCard, StoryLine, StoryRow } from "@/components/news/ArticleCard";
+import SectionBlock, { pickStories } from "@/components/news/SectionBlock";
+import EmptyState from "@/components/news/EmptyState";
 
-export default function Home() {
+// Front-page sections, top to bottom.
+const SECTIONS = [
+  { slug: "bangladesh", layout: "feature", count: 5, withImage: 1 },
+  { slug: "world", layout: "grid", count: 4, withImage: 4 },
+  { slug: "business", layout: "feature", count: 5, withImage: 1 },
+  { slug: "technology", layout: "grid", count: 4, withImage: 4 },
+  { slug: "sports", layout: "feature", count: 5, withImage: 1 },
+  { slug: "entertainment", layout: "grid", count: 4, withImage: 4 },
+  { slug: "science", layout: "list", count: 5, withImage: 0 },
+  { slug: "health", layout: "list", count: 5, withImage: 0 },
+];
+
+export default async function HomePage() {
+  const [top, ...sectionPools] = await Promise.all([
+    getCategoryNews("top"),
+    ...SECTIONS.map((s) => getCategoryNews(s.slug)),
+  ]);
+  if (!top.length) return <EmptyState />;
+
+  // Each story appears once on the page: earlier slots get first pick.
+  const used = new Set();
+  const [lead] = pickStories(top, used, { count: 1, withImage: 1 });
+  const secondary = pickStories(top, used, { count: 2, withImage: 2 });
+  const latest = pickStories(top, used, { count: 7 });
+  const moreTop = pickStories(top, used, { count: 4 });
+
+  const sections = SECTIONS.map((s, i) => ({
+    ...s,
+    category: getCategory(s.slug),
+    stories: pickStories(sectionPools[i], used, s),
+  }));
+  const main = sections.filter((s) => s.layout !== "list");
+  const compact = sections.filter((s) => s.layout === "list");
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.js
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6">
+      <h1 className="sr-only">Top stories</h1>
+
+      {/* Above the fold */}
+      <section className="grid gap-8 lg:grid-cols-12">
+        <div className="lg:col-span-6">
+          <LeadStory article={lead} />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        <div className="grid content-start gap-8 sm:grid-cols-2 lg:col-span-3 lg:grid-cols-1 lg:border-l lg:border-rule lg:pl-6">
+          {secondary.map((s) => (
+            <StoryCard key={s.id} article={s} />
+          ))}
         </div>
-      </main>
+
+        <aside className="lg:col-span-3 lg:border-l lg:border-rule lg:pl-6" aria-label="Latest news">
+          <h2 className="mb-4 flex items-center gap-2 text-xs font-bold uppercase tracking-widest">
+            <span className="size-2 rounded-full bg-accent" /> Latest
+          </h2>
+          <ol className="space-y-5">
+            {latest.map((s, i) => (
+              <li key={s.id}>
+                <StoryLine article={s} index={i} />
+              </li>
+            ))}
+          </ol>
+        </aside>
+      </section>
+
+      {moreTop.length > 0 && (
+        <section className="mt-10 grid gap-6 border-t border-rule pt-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-rule lg:[&>*]:px-5 lg:[&>*:first-child]:pl-0 lg:[&>*:last-child]:pr-0">
+          {moreTop.map((s) => (
+            <StoryRow key={s.id} article={s} showImage={false} />
+          ))}
+        </section>
+      )}
+
+      <div className="mt-16 space-y-16">
+        {main.map((s) => (
+          <SectionBlock key={s.slug} category={s.category} stories={s.stories} layout={s.layout} />
+        ))}
+        <div className="grid gap-16 lg:grid-cols-2 lg:gap-10">
+          {compact.map((s) => (
+            <SectionBlock key={s.slug} category={s.category} stories={s.stories} layout="list" />
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

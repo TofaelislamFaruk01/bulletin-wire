@@ -1,0 +1,57 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { Search } from "lucide-react";
+import DateLine from "./DateLine";
+import MobileMenu from "./MobileMenu";
+import NavLinks, { NavLinkList } from "./NavLinks";
+import UserMenu from "./UserMenu";
+import ThemeToggle from "@/components/ThemeToggle";
+
+export default function Header() {
+  return (
+    <>
+      {/* Top strip */}
+      <div className="border-b border-rule">
+        <div className="mx-auto flex h-11 max-w-7xl items-center justify-between gap-4 px-4 text-xs text-muted sm:px-6">
+          <div className="hidden items-center gap-3 sm:flex">
+            <DateLine />
+            <span className="h-3 w-px bg-rule" />
+            <span>Dhaka edition</span>
+          </div>
+          <span className="sm:hidden" />
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <UserMenu />
+          </div>
+        </div>
+      </div>
+
+      {/* Masthead */}
+      <div className="mx-auto max-w-7xl px-4 py-5 text-center sm:px-6 sm:py-7">
+        <Link href="/" className="inline-block">
+          <span className="font-masthead text-[2.6rem] leading-none sm:text-6xl lg:text-7xl">The Bulletin Wire</span>
+        </Link>
+        <p className="mt-2 font-serif text-sm italic text-muted sm:text-base">Journalism without fear or favour</p>
+      </div>
+
+      {/* Sticky section nav */}
+      <header className="sticky top-0 z-40 border-y-2 border-ink bg-paper/90 backdrop-blur-md supports-[backdrop-filter]:bg-paper/80">
+        <nav className="mx-auto flex max-w-7xl items-center gap-2 px-2 sm:px-4" aria-label="Sections">
+          <MobileMenu />
+          <div className="min-w-0 flex-1">
+            <Suspense fallback={<NavLinkList />}>
+              <NavLinks />
+            </Suspense>
+          </div>
+          <Link
+            href="/search"
+            className="inline-flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-rule/60"
+            aria-label="Search"
+          >
+            <Search className="size-[18px]" />
+          </Link>
+        </nav>
+      </header>
+    </>
+  );
+}
