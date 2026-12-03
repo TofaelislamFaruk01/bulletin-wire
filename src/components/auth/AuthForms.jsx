@@ -15,7 +15,7 @@ function safeNext(value, lang) {
 }
 
 const input =
-  "w-full rounded-lg border border-rule bg-surface px-4 py-2.5 text-[15px] outline-none transition placeholder:text-faint focus:border-ink focus:ring-2 focus:ring-ink/10";
+  "w-full rounded-lg border border-rule bg-paper px-4 py-2.5 text-[15px] outline-none transition placeholder:text-faint focus:border-ink focus:bg-surface focus:ring-2 focus:ring-ink/10";
 const label = "mb-1.5 block text-sm font-medium";
 
 function Field({ id, labelText, error, children }) {
@@ -94,7 +94,7 @@ function GoogleButton({ onDone, setError }) {
       type="button"
       onClick={click}
       disabled={busy}
-      className="flex w-full items-center justify-center gap-3 rounded-lg border border-rule bg-surface py-2.5 text-sm font-semibold transition hover:border-ink disabled:opacity-60"
+      className="flex w-full items-center justify-center gap-3 rounded-lg border border-rule bg-paper py-2.5 text-sm font-semibold transition hover:border-ink hover:bg-surface disabled:opacity-60"
     >
       <svg viewBox="0 0 24 24" className="size-[18px]" aria-hidden="true">
         <path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.2-4.7 3.2-8z" />

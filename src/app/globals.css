@@ -139,6 +139,10 @@ input:-webkit-autofill:focus {
   caret-color: var(--ink);
   transition: background-color 100000s;
 }
+/* Fields with the paper colour (sign-in card) keep it when autofilled, until focused. */
+input.bg-paper:-webkit-autofill:not(:focus) {
+  -webkit-box-shadow: 0 0 0 1000px var(--paper) inset;
+}
 
 /* Letter-spacing suits small English capitals but pulls Bangla words apart ("অ থ বা"). */
 :lang(bn).tracking-wide,
