@@ -15,6 +15,14 @@ A modern news portal for Bangladesh and the world. It is the Next.js rebuild of 
 - **Local weather and prayer times** for the visitor's city, from their IP address (Vercel adds the city and coordinates to each request; the IP never leaves Vercel). Without those headers, as in local development, it shows Dhaka. Taka exchange rates are the same for everyone.
 - Dark mode, a mobile-first layout, skeleton loading states, `sitemap.xml` and `robots.txt`.
 
+## Performance
+
+- Pages are prerendered and cached (Partial Prerendering). The news is in the HTML, so pages show fast and search engines read the full text. Only personal parts (sign-in, Save, local weather and prayer times) run in the browser.
+- Firebase is not in the page bundle. Sign-in loads after the page has rendered, and Firestore loads only for signed-in readers. About 200 KB of JavaScript (gzipped) per page.
+- Each edition downloads only its own fonts: English pages use the device's own Bangla font for the few Bangla words in the menus.
+- Weather and prayer times are cached on the server, and in the browser for 30 minutes. Failed lookups are not cached.
+- Switching between English and Bangla is a full page load, because the two editions have separate root layouts.
+
 ## Tech stack
 
 Next.js 16 (App Router, Cache Components), React 19, Tailwind CSS 4, Firebase Auth and Firestore.
@@ -37,13 +45,13 @@ The site runs without any keys: news comes from the free RSS feeds. Sign-in and 
 | `NEWSDATA_API_KEY` | [newsdata.io](https://newsdata.io) dashboard | More news sources (optional, **secret**) |
 | `NEXT_PUBLIC_SITE_URL` | Your live URL | Sitemap and share previews |
 
-The NewsData key is a secret. Keep them only in `.env.local` and in your hosting provider's environment settings, never in git.
+The NewsData key is a secret. Keep it only in `.env.local` and in your hosting provider's environment settings, never in git.
 
 ### Firebase setup
 
 1. **Authentication → Sign-in method**: enable Email/Password and Google.
 2. **Authentication → Settings → Authorized domains**: add your live domain (for example `your-app.vercel.app`).
-3. **Firestore Database**: create a database (production mode; a nearby region such as `asia-south1`).
+3. **Firestore Database** (under *Databases & Storage*): create a database (production mode; a nearby region such as `asia-south1`).
 4. **Firestore Database → Rules**: paste the contents of [`firestore.rules`](firestore.rules) and select **Publish**. Saved stories are stored at `users/{uid}/bookmarks/{id}`; the rules let only that signed-in reader read or change them, and allow only the expected fields.
 
 No service account key is needed.
@@ -64,6 +72,7 @@ To send visitors from the old Firebase Hosting URL to the new site, add a redire
 ## Project structure
 
 ```
+firestore.rules        security rules for saved stories (paste into the Firebase Console)
 src/
   proxy.js             language routing: "/" is English, "/bn" is Bangla
   app/[lang]/          routes: front page, category/[slug], news/[slug], search, bookmarks, login, register, about
@@ -72,7 +81,8 @@ src/
     categories.js      sections and the RSS feeds behind each one (English and Bangla)
     i18n/              en.js and bn.js dictionaries, URL and number helpers
     news.js            fetching, parsing and caching news
-    firebase/          client SDK setup (Auth and Firestore)
+    firebase/          client SDK setup (Auth and Firestore), loaded on demand
+    local.js           weather, prayer times and taka rates
 ```
 
 To add a section or a news source, edit `src/lib/categories.js`.
