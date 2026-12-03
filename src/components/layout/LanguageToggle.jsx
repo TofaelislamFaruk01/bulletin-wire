@@ -22,7 +22,7 @@ export function LanguageToggleLinks({ pathname = null }) {
       <En href={to("en")} lang="en" hrefLang="en" className={`${item} ${lang === "en" ? on : off}`} aria-current={lang === "en" ? "page" : undefined}>
         EN
       </En>
-      <Bn href={to("bn")} lang="bn" hrefLang="bn" className={`${item} ${lang === "bn" ? on : off}`} aria-current={lang === "bn" ? "page" : undefined}>
+      <Bn href={to("bn")} lang="bn" hrefLang="bn" className={`${item} font-bn-system ${lang === "bn" ? on : off}`} aria-current={lang === "bn" ? "page" : undefined}>
         বাংলা
       </Bn>
     </nav>

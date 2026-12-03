@@ -90,7 +90,7 @@ export default function MobileMenu() {
                   locale={lang === "bn" ? "en" : "bn"}
                   onClick={close}
                   lang={lang === "bn" ? "en" : "bn"}
-                  className="font-semibold text-ink"
+                  className="font-bn-system font-semibold text-ink"
                 >
                   {t.nav.otherEdition}
                 </Link>

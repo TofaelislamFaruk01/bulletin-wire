@@ -125,6 +125,14 @@ html[lang="bn"] body [lang="en"] {
 [lang="bn"] .font-serif {
   line-height: 1.4;
 }
+/*
+ * A few Bangla words on English pages (the "বাংলা" switch, ৳) use the device's own Bangla
+ * font, so English pages never download the Bangla web font (about 130 KB) for them.
+ * Every major system has one; "Noto Sans Bengali" is left out because that name is the web font.
+ */
+html[lang="en"] .font-bn-system {
+  font-family: "Nirmala UI", "Kohinoor Bangla", "Bangla Sangam MN", "Vrinda", system-ui, sans-serif;
+}
 
 
 /*

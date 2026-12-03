@@ -12,7 +12,9 @@ import { LOCALES, alternates, dictionaryFor, hasLocale } from "@/lib/i18n";
 import { LocaleProvider } from "@/components/i18n/LocaleProvider";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const serif = Source_Serif_4({ subsets: ["latin"], variable: "--font-serif-display", style: ["normal", "italic"] });
+// No italic file (about 50 KB): italics appear only in the masthead tagline, and browsers slant the regular face for it.
+// Not preloaded: the Bangla site never uses it, and English pages find it in the CSS before the first paint.
+const serif = Source_Serif_4({ subsets: ["latin"], variable: "--font-serif-display", preload: false });
 const masthead = UnifrakturMaguntia({ subsets: ["latin"], weight: "400", variable: "--font-unifraktur" });
 // Bangla type: used by the whole Bangla site, and by Bangla text anywhere else.
 // Noto Sans Bengali: clear digits (Hind Siliguri draws "১" as a small hook that reads oddly).

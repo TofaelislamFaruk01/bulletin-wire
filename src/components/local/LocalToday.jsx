@@ -30,7 +30,7 @@ export default async function LocalToday() {
                     <span className="text-muted">{t.local.currencies[r.code]}</span>
                   </th>
                   <td className="py-2 text-right font-semibold tabular-nums">
-                    <span lang="bn" className="mr-1 font-normal text-faint">
+                    <span lang="bn" className="font-bn-system mr-1 font-normal text-faint">
                       ৳
                     </span>
                     {formatNumber(r.bdt, t.lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
