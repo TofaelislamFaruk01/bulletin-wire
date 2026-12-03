@@ -13,9 +13,14 @@ export function localePath(lang, path = "/") {
   return path === "/" ? "/bn" : `/bn${path}`;
 }
 
-/** The same page in the other language: "/bn/search?q=x" ↔ "/search?q=x". */
+/**
+ * The same page in the other language: "/bn/search?q=x" ↔ "/search?q=x".
+ * English pages are served from /en/... behind a rewrite (see proxy.js), and usePathname()
+ * can report that inner path, so "/en" is stripped too.
+ */
 export function switchLocalePath(pathname, to) {
-  const bare = pathname === "/bn" ? "/" : pathname.startsWith("/bn/") ? pathname.slice(3) : pathname;
+  const prefix = LOCALES.find((l) => pathname === `/${l}` || pathname.startsWith(`/${l}/`));
+  const bare = prefix ? pathname.slice(prefix.length + 1) : pathname;
   return localePath(to, bare || "/");
 }
 
