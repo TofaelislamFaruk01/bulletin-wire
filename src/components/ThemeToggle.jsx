@@ -19,7 +19,7 @@ export default function ThemeToggle() {
     <button
       type="button"
       onClick={toggle}
-      className="inline-flex size-9 items-center justify-center rounded-full text-muted transition hover:bg-rule/60 hover:text-ink"
+      className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-rule/60 hover:text-ink min-[360px]:size-9"
       aria-label={t.nav.toggleTheme}
       title={t.nav.toggleTheme}
     >

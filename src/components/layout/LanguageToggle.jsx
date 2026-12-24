@@ -9,7 +9,7 @@ import { OtherEditionLink } from "@/components/i18n/Link";
 /** EN | বাংলা. With a `pathname`, each link goes to the same page in that language. */
 export function LanguageToggleLinks({ pathname = null }) {
   const { lang, t } = useLocale();
-  const item = "rounded-full px-2.5 py-1 transition";
+  const item = "rounded-full px-2 py-1 transition min-[360px]:px-2.5";
   const on = "bg-ink text-paper";
   const off = "text-muted hover:text-ink";
   const to = (target) => (pathname ? switchLocalePath(pathname, target) : target === "bn" ? "/bn" : "/");

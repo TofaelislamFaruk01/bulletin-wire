@@ -54,7 +54,7 @@ export default function UserMenu() {
     return (
       <Link
         href="/login"
-        className="shrink-0 whitespace-nowrap rounded-full bg-ink px-3 py-1.5 text-xs font-semibold text-paper transition hover:opacity-85 sm:px-4"
+        className="shrink-0 whitespace-nowrap rounded-full bg-ink px-2.5 py-1.5 text-xs font-semibold text-paper transition hover:opacity-85 min-[360px]:px-3 sm:px-4"
       >
         {t.auth.signIn}
       </Link>
