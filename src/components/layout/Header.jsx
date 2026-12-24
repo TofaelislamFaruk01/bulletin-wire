@@ -17,15 +17,15 @@ export default async function Header() {
     <>
       {/* Top strip */}
       <div className="border-b border-rule">
-        <div className="mx-auto flex h-11 max-w-7xl items-center justify-between gap-4 px-4 text-xs text-muted sm:px-6">
-          <div className="flex items-center gap-3">
-            <span className="hidden md:inline">
+        <div className="mx-auto flex h-11 max-w-7xl items-center justify-between gap-2 px-4 text-xs text-muted sm:gap-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="hidden shrink-0 md:inline">
               <DateLine />
             </span>
             <span className="hidden h-3 w-px bg-rule md:inline-block" />
             <WeatherChip />
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <Suspense fallback={<LanguageToggleLinks />}>
               <LanguageToggle />
             </Suspense>

@@ -19,15 +19,16 @@ export default function WeatherChip() {
 
   return (
     <span
-      className="inline-flex items-center gap-1.5"
+      className="inline-flex min-w-0 items-center gap-1.5 whitespace-nowrap"
       title={fmt(t.local.weatherTitle, {
         label: t.local.conditions[weather.condition],
         n: formatNumber(weather.feelsLike, lang),
       })}
     >
-      <WeatherIcon name={weather.icon} className="size-4 text-accent" />
+      <WeatherIcon name={weather.icon} className="size-4 shrink-0 text-accent" />
       <span className="font-semibold text-ink">{formatNumber(weather.temp, lang)}°{lang === "bn" ? "সে." : "C"}</span>
-      {city && <span>{t.local.cities[city] ?? city}</span>}
+      {/* No room for the city beside the buttons on the narrowest phones. */}
+      {city && <span className="hidden truncate min-[360px]:inline">{t.local.cities[city] ?? city}</span>}
     </span>
   );
 }

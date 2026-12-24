@@ -48,13 +48,13 @@ export default function UserMenu() {
     };
   }, [open]);
 
-  if (loading) return <span className="size-8 animate-pulse rounded-full bg-rule" aria-hidden="true" />;
+  if (loading) return <span className="size-8 shrink-0 animate-pulse rounded-full bg-rule" aria-hidden="true" />;
 
   if (!user) {
     return (
       <Link
         href="/login"
-        className="rounded-full bg-ink px-4 py-1.5 text-xs font-semibold text-paper transition hover:opacity-85"
+        className="shrink-0 whitespace-nowrap rounded-full bg-ink px-3 py-1.5 text-xs font-semibold text-paper transition hover:opacity-85 sm:px-4"
       >
         {t.auth.signIn}
       </Link>
