@@ -1,107 +1,210 @@
-# The Bulletin Wire
+# 📰 The Bulletin Wire
 
 [![CI](https://github.com/TofaelislamFaruk01/bulletin-wire/actions/workflows/ci.yml/badge.svg)](https://github.com/TofaelislamFaruk01/bulletin-wire/actions/workflows/ci.yml)
 
-**Live site:** [English](https://bulletin-wire.vercel.app/) · [বাংলা](https://bulletin-wire.vercel.app/bn)
+A fast, bilingual news portal for Bangladesh and the world, built with Next.js 16, React 19 and Firebase. It brings live headlines from trusted publishers together in full English and Bangla editions, with search, sign-in, saved stories, and local weather and prayer times.
 
-A modern news portal for Bangladesh and the world. It is the Next.js rebuild of the original React + Vite site, and it uses the same Firebase project, so existing accounts keep working.
+## 🌐 Live Demo & Repository
 
-## Features
+**Live site (English)**: [https://bulletin-wire.vercel.app/](https://bulletin-wire.vercel.app/)  
+**Live site (বাংলা)**: [https://bulletin-wire.vercel.app/bn](https://bulletin-wire.vercel.app/bn)  
+**GitHub repository**: [https://github.com/TofaelislamFaruk01/bulletin-wire](https://github.com/TofaelislamFaruk01/bulletin-wire)
 
-- **Live news** from public RSS feeds (BBC News, Al Jazeera, Prothom Alo, The Business Standard). With a NewsData.io key it adds more sources. Feeds are cached for 10 minutes.
-- **Front page**: a lead story, secondary stories, a numbered "Latest" list, a breaking-news ticker and eight sections. No story appears twice on the page.
-- **Section pages** for Bangladesh, World, Business, Technology, Sports, Entertainment, Science and Health.
-- **Article pages**: a summary, a link to the full story on the publisher's site, share buttons (Facebook, X, WhatsApp, LinkedIn, copy link, and the phone's own share menu), related stories, and Open Graph and JSON-LD for search and social previews.
-- **Search** across every feed.
-- **Accounts**: email/password and Google sign-in, password reset, and profile name and photo.
-- **Saved stories**: kept in Firestore and read and written from the browser. Firebase checks the reader's sign-in token (a JWT) on every request, and `firestore.rules` lets each reader reach only their own saved stories.
-- **Full Bangla site** at [`/bn`](https://bulletin-wire.vercel.app/bn) (English stays at `/`; the old `/bangla` link redirects to `/bn`). Menus, forms, dates, digits, prayer names and weather are all in Bangla. The news comes straight from Bangla publishers (Prothom Alo, BBC Bangla, Jago News, Dhaka Post), with no machine translation, and each story's URL decides its section. Trending topics are counted from Bangla headlines.
-- **Local weather and prayer times** for the visitor's city, from their IP address (Vercel adds the city and coordinates to each request; the IP never leaves Vercel). Without those headers, as in local development, it shows Dhaka. Taka exchange rates are the same for everyone.
-- **Recently read**: the last 30 stories a reader opened, kept only in their browser (no account needed).
-- **Bangla calendar date** (বঙ্গাব্দ, Bangla Academy's revised calendar) next to the date in the header.
-- **Installable as an app** (PWA) on phones and computers. Each edition is its own app, so the Bangla one opens in Bangla. With no connection, readers get an offline page; news pages are never stored, so old headlines are never shown as current.
-- Dark mode, a mobile-first layout, skeleton loading states, [`sitemap.xml`](https://bulletin-wire.vercel.app/sitemap.xml) and [`robots.txt`](https://bulletin-wire.vercel.app/robots.txt).
+## 📸 Screenshots
 
-## Performance
+| English front page | Bangla section page |
+|---|---|
+| ![English front page on a desktop](docs/screenshots/home-english.jpg) | ![Bangla health section on a desktop](docs/screenshots/section-bangla.jpg) |
 
-- Pages are prerendered and cached (Partial Prerendering). The news is in the HTML, so pages show fast and search engines read the full text. Only personal parts (sign-in, Save, local weather and prayer times) run in the browser.
-- Firebase is not in the page bundle. Sign-in loads after the page has rendered, and Firestore loads only for signed-in readers. About 200 KB of JavaScript (gzipped) per page.
-- Each edition downloads only its own fonts: English pages use the device's own Bangla font for the few Bangla words in the menus.
-- Weather and prayer times are cached on the server, and in the browser for 30 minutes. Failed lookups are not cached.
-- Switching between English and Bangla is a full page load, because the two editions have separate root layouts.
+| English, phone | Bangla, phone | Bangla, dark mode |
+|---|---|---|
+| ![English front page on a phone](docs/screenshots/phone-english.jpg) | ![Bangla health section on a phone](docs/screenshots/phone-bangla.jpg) | ![Bangla health section on a phone in dark mode](docs/screenshots/phone-bangla-dark.jpg) |
 
-## Tech stack
+## ✨ Features
 
-[Next.js 16](https://nextjs.org) (App Router, Cache Components), [React 19](https://react.dev), [Tailwind CSS 4](https://tailwindcss.com), [Firebase](https://firebase.google.com) Auth and Firestore, hosted on [Vercel](https://vercel.com), with CI on [GitHub Actions](https://github.com/TofaelislamFaruk01/bulletin-wire/actions).
+### 🗞️ News
+- **Live headlines**: Public RSS feeds from seven sources, refreshed every 10 minutes
+- **Front page**: Lead story, numbered "Latest" list, breaking-news ticker and eight sections, with no story shown twice
+- **Sections**: Bangladesh, World, Business, Technology, Sports, Entertainment, Science and Health
+- **Article pages**: Summary, link to the full story, share buttons and related stories
+- **Search and trending topics**: Search every feed, or start from the names and places in today's headlines
 
-## Getting started
+### 🇧🇩 Full Bangla Edition
+- **Everything in Bangla**: Menus, forms, dates, digits, prayer names and weather
+- **Bangla publishers**: Stories come straight from Bangla news sites, with no machine translation
+- **Bangla calendar**: Today's বঙ্গাব্দ date (Bangla Academy's revised calendar) in the header
 
-```bash
-git clone https://github.com/TofaelislamFaruk01/bulletin-wire.git
-cd bulletin-wire
-npm install
-cp .env.example .env.local   # then fill in the values (see below)
-npm run dev                  # http://localhost:3000
-```
+### 👤 Reader Accounts
+- **Sign-in**: Email and password or Google, with password reset and a profile name and photo
+- **Saved stories**: Synced live through Firestore, and private to each reader
+- **Recently read**: The last 30 stories opened, kept only in the browser, with no account needed
 
-The site runs without any keys: news comes from the free RSS feeds. Sign-in and saved stories need the Firebase values below.
+### 🎨 User Experience
+- **Local information**: Weather and prayer times for the visitor's city, plus taka exchange rates
+- **Installable app (PWA)**: A separate app for each edition, with an offline page
+- **Responsive design**: Mobile-first, down to 320px wide
+- **Dark/light theme**: Remembered between visits
+- **Loading states**: Skeleton loaders while content arrives
 
-### Environment variables
+### ⚡ Performance & SEO
+- **Partial Prerendering**: The news is already in the HTML, so pages show fast and search engines can read them
+- **Firebase on demand**: Sign-in loads after the page has rendered, and Firestore only for signed-in readers
+- **Fonts per edition**: Each edition downloads only the fonts it uses
+- **SEO**: Open Graph, JSON-LD, [`sitemap.xml`](https://bulletin-wire.vercel.app/sitemap.xml) and [`robots.txt`](https://bulletin-wire.vercel.app/robots.txt)
+
+## 🛠️ Tech Stack
+
+| Area | Technology |
+|---|---|
+| Framework | [Next.js 16](https://nextjs.org/) (App Router, Cache Components), [React 19](https://react.dev/) |
+| Styling | [Tailwind CSS 4](https://tailwindcss.com/), [Lucide](https://lucide.dev/) icons |
+| Accounts and data | [Firebase](https://firebase.google.com/) Authentication and Cloud Firestore |
+| News parsing | [fast-xml-parser](https://github.com/NaturalIntelligence/fast-xml-parser) |
+| Hosting and CI | [Vercel](https://vercel.com/), [GitHub Actions](https://github.com/TofaelislamFaruk01/bulletin-wire/actions) |
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+- Node.js 20.9 or newer
+- npm
+
+### Installation
+
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/TofaelislamFaruk01/bulletin-wire.git
+   cd bulletin-wire
+   ```
+
+2. **Install dependencies**
+   ```bash
+   npm install
+   ```
+
+3. **Set up environment variables**
+   ```bash
+   cp .env.example .env.local
+   ```
+   The site runs without any keys. Fill in the values below to turn on sign-in and saved stories.
+
+4. **Run the development server**
+   ```bash
+   npm run dev
+   ```
+
+5. **Open your browser**
+
+   Go to [http://localhost:3000](http://localhost:3000) for English or [http://localhost:3000/bn](http://localhost:3000/bn) for Bangla.
+
+### 🔑 Environment Variables
 
 | Variable | Where to find it | Needed for |
 |---|---|---|
-| `NEXT_PUBLIC_FIREBASE_*` | [Firebase Console](https://console.firebase.google.com) → Project settings → General → Your apps | Sign-in |
-| `NEWSDATA_API_KEY` | [newsdata.io](https://newsdata.io) dashboard | More news sources (optional, **secret**) |
+| `NEXT_PUBLIC_FIREBASE_*` | [Firebase Console](https://console.firebase.google.com/) → Project settings → General → Your apps | Sign-in and saved stories |
 | `NEXT_PUBLIC_SITE_URL` | Your live URL (this site: `https://bulletin-wire.vercel.app`) | Sitemap and share previews |
+| `NEWSDATA_API_KEY` | [NewsData.io](https://newsdata.io/) dashboard | More news sources (optional) |
 
-The NewsData key is a secret. Keep it only in `.env.local` and in your hosting provider's environment settings, never in git.
+> **Note:** `NEWSDATA_API_KEY` is a secret. Keep it in `.env.local` and your host's environment settings, never in git.
 
-### Firebase setup
+### 🔥 Firebase Setup
 
-1. **Authentication → Sign-in method**: enable Email/Password and Google.
-2. **Authentication → Settings → Authorized domains**: add your live domain (this site: `bulletin-wire.vercel.app`).
-3. **Firestore Database** (under *Databases & Storage*): create a database (production mode; a nearby region such as `asia-south1`).
-4. **Firestore Database → Rules**: paste the contents of [`firestore.rules`](firestore.rules) and select **Publish**. Saved stories are stored at `users/{uid}/bookmarks/{id}`; the rules let only that signed-in reader read or change them, and allow only the expected fields.
+1. **Authentication → Sign-in method**: Enable Email/Password and Google.
+2. **Authentication → Settings → Authorized domains**: Add your live domain (this site: `bulletin-wire.vercel.app`).
+3. **Firestore Database**: Create a database in production mode, in a nearby region such as `asia-south1`.
+4. **Firestore Database → Rules**: Paste the contents of [`firestore.rules`](firestore.rules) and select **Publish**.
 
-No service account key is needed.
+No service account key is needed. Saved stories live at `users/{uid}/bookmarks/{id}`. The rules let only that signed-in reader read or change them, and accept only the expected fields.
 
-## Deploying to Vercel
+## 📁 Project Structure
 
-1. Push this folder to a GitHub repository.
-2. On [vercel.com](https://vercel.com), import the repository. Vercel detects Next.js automatically.
+```
+├── .github/workflows/ci.yml   # Lint and build on every push
+├── firestore.rules            # Security rules for saved stories
+├── public/                    # Service worker and offline page
+└── src/
+    ├── proxy.js               # Language routing: "/" is English, "/bn" is Bangla
+    ├── app/
+    │   ├── [lang]/            # Pages, shared by both editions
+    │   │   ├── page.js        # Front page
+    │   │   ├── category/      # Section pages
+    │   │   ├── news/          # Article pages
+    │   │   ├── search/        # Search
+    │   │   ├── bookmarks/     # Saved stories
+    │   │   ├── history/       # Recently read
+    │   │   └── ...            # Login, register, about
+    │   ├── api/local/         # Weather and prayer times for the visitor
+    │   └── globals.css        # Theme colours and global styles
+    ├── components/
+    │   ├── layout/            # Header, menus, ticker, footer
+    │   ├── news/              # Story cards, share and save buttons, skeletons
+    │   ├── local/             # Weather, prayer times and exchange rates
+    │   ├── auth/              # Sign-in forms and auth provider
+    │   └── i18n/              # Language-aware links and numbers
+    └── lib/
+        ├── categories.js      # Sections and the feeds behind each one
+        ├── news.js            # Fetching, parsing and caching news
+        ├── local.js           # Weather, prayer times and exchange rates
+        ├── i18n/              # English and Bangla text
+        └── firebase/          # Firebase client, loaded on demand
+```
+
+### Where to Make Common Changes
+
+- **Add a section or news source**: [`src/lib/categories.js`](src/lib/categories.js)
+- **Change interface text**: [`src/lib/i18n/en.js`](src/lib/i18n/en.js) and [`src/lib/i18n/bn.js`](src/lib/i18n/bn.js) (the same keys in both)
+- **Change URL routing**: [`src/proxy.js`](src/proxy.js)
+
+## 🔌 Data Sources
+
+| Data | Source |
+|---|---|
+| English news | BBC News, Al Jazeera, Prothom Alo English, The Business Standard |
+| Bangla news | Prothom Alo, BBC Bangla, Jago News, Dhaka Post |
+| Extra news (optional) | [NewsData.io](https://newsdata.io/) |
+| Weather | [Open-Meteo](https://open-meteo.com/) |
+| Prayer times | [AlAdhan](https://aladhan.com/prayer-times-api) |
+| Exchange rates | [ExchangeRate-API](https://www.exchangerate-api.com/) |
+
+The visitor's city comes from location headers that Vercel adds to each request. Without them, as in local development, the site shows Dhaka.
+
+## 💻 Development
+
+### Available Scripts
+
+- `npm run dev` - Start the development server
+- `npm run build` - Build for production
+- `npm run start` - Start the production server
+- `npm run lint` - Run ESLint
+
+### Continuous Integration
+
+[GitHub Actions](.github/workflows/ci.yml) runs lint and a production build on every push to `main` and every pull request. It needs no secrets. In Vercel, **Settings → Build and Deployment → Deployment Checks** can require this `build` check, so a failing build never goes live.
+
+## 🚢 Deployment
+
+1. Push the project to a GitHub repository.
+2. Import the repository on [Vercel](https://vercel.com/). It detects Next.js automatically.
 3. Add the environment variables from the table above.
 4. Deploy, then add the Vercel domain to Firebase's authorized domains.
 
-### Continuous integration
+<details>
+<summary>Redirect an old Firebase Hosting URL to the new site</summary>
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs `npm ci`, `npm run lint` and `npm run build` on every push to `main` and on every pull request. It needs no secrets. In Vercel, **Settings → Build and Deployment → Deployment Checks** requires this `build` check, so a deployment whose build fails is never promoted to production.
-
-To send visitors from the old Firebase Hosting URL to the new site, add a redirect to the old project's `firebase.json`:
+Add this to the old project's `firebase.json`:
 
 ```json
 "redirects": [{ "source": "**", "destination": "https://bulletin-wire.vercel.app", "type": 301 }]
 ```
 
-## Project structure
+</details>
 
-```
-firestore.rules        security rules for saved stories (paste into the Firebase Console)
-src/
-  proxy.js             language routing: "/" is English, "/bn" is Bangla
-  app/[lang]/          routes: front page, category/[slug], news/[slug], search, bookmarks, login, register, about
-  components/          layout (header, ticker, footer), news cards, auth forms
-  lib/
-    categories.js      sections and the RSS feeds behind each one (English and Bangla)
-    i18n/              en.js and bn.js dictionaries, URL and number helpers
-    news.js            fetching, parsing and caching news
-    firebase/          client SDK setup (Auth and Firestore), loaded on demand
-    local.js           weather, prayer times and taka rates
-```
+## 📄 News Content
 
-To add a section or a news source, edit [`src/lib/categories.js`](src/lib/categories.js).
+The site shows headlines, short summaries and images from publishers' public feeds, and every story links to its original source. News text and pictures, including those in the screenshots, belong to their publishers.
 
-All interface text is in [`src/lib/i18n/en.js`](src/lib/i18n/en.js) and [`src/lib/i18n/bn.js`](src/lib/i18n/bn.js) (same keys in both). To change a Bangla word, edit `bn.js`. [`src/proxy.js`](src/proxy.js) maps the plain English URLs to the `[lang]` routes.
+## 🙏 Acknowledgments
 
-## About the news content
-
-The site shows headlines, short summaries and images from publishers' public feeds, and every story links to its original source. The full articles stay on the publishers' sites.
+- The publishers listed above, for their public feeds
+- [Open-Meteo](https://open-meteo.com/), [AlAdhan](https://aladhan.com/) and [ExchangeRate-API](https://www.exchangerate-api.com/), for free data services
+- [Next.js](https://nextjs.org/), [Tailwind CSS](https://tailwindcss.com/), [Firebase](https://firebase.google.com/) and [Lucide](https://lucide.dev/)
